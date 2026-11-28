@@ -270,3 +270,6 @@ h1,h2,h3{font-weight:800}
 .num-list li{display:grid;grid-template-columns:34px 1fr;gap:14px;align-items:start}
 .num-list li b.n{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;background:var(--red);color:#fff;font-weight:800;font-size:15px;margin-top:2px}
 .num-list strong{display:block}
+
+.render{position:relative;margin:0}.render figcaption{position:absolute;left:12px;bottom:12px;background:rgba(21,23,26,.72);color:#fff;font-size:12px;font-weight:600;padding:3px 8px;border-radius:4px}
+.app-card .render{border-radius:0}.app-card .render figcaption{left:10px;bottom:10px}

@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>eSilent BESS planning</title>
+<script>if(location.search.indexOf("embed")>-1||window.self!==window.top)document.documentElement.classList.add("embed");</script>
+<link rel="icon" href="../../assets/img/favicon.svg" type="image/svg+xml">
+<style>
+/* VOICE eSilent product tool: calm, technical, exact – like the eSilent website
+   IDEA a planner's sheet from eSilent: dark header band, white working panels, green as the quiet-solution colour
+   PICTURE live views of the configured site: plan, rotatable 3D, sound-solution section, reference renderings
+   COLOUR white / #F4F5F6, ink #1D2024, eSilent green #0A7F58 (soft #52D69E on dark), red only for limits
+   TYPE Inter (self-hosted, DSGVO) 400–800
+   LAYOUT laptop: inputs 360px left, views + verdict right; phone: header, views, inputs, checks */
+@font-face{font-family:Inter;src:url(../../assets/fonts/Inter-Regular.woff) format("woff");font-weight:400;font-display:swap}
+@font-face{font-family:Inter;src:url(../../assets/fonts/Inter-Medium.woff) format("woff");font-weight:500;font-display:swap}
+@font-face{font-family:Inter;src:url(../../assets/fonts/Inter-SemiBold.woff) format("woff");font-weight:600;font-display:swap}
+@font-face{font-family:Inter;src:url(../../assets/fonts/Inter-Bold.woff) format("woff");font-weight:700;font-display:swap}
+@font-face{font-family:Inter;src:url(../../assets/fonts/Inter-ExtraBold.woff) format("woff");font-weight:800;font-display:swap}
+:root{color-scheme:light dark;--bg:light-dark(#F4F5F6,#121416);--pan:light-dark(#fff,#1D2024);--ink:light-dark(#1D2024,#ECEEF0);--mut:light-dark(#4A5058,#A9AFB6);--line:light-dark(#E4E6E9,#33383E);--acc:light-dark(#0A7F58,#52D69E);--accd:light-dark(#08664A,#7fe3b8);--tint:light-dark(#DCEFE7,#16382c);--red:light-dark(#C9302C,#F07470);--ok:light-dark(#0A7F58,#52D69E);--warn:light-dark(#A15C00,#E6B04A);--soft:light-dark(#F4F5F6,#262A2F);--dark:#1D2024}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.1;letter-spacing:-.02em;margin:0;font-weight:750}
+h2{font-size:clamp(24px,2.8vw,32px);margin-bottom:14px}
+a{color:var(--acc)}
+.band{padding:clamp(22px,3vw,44px) max(4vw,16px)}
+.wrap{max-width:1320px;margin:0 auto}
+.scroll{overflow-x:auto}
+button,input,select{font:inherit;font-size:16px;color:var(--ink)}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+html.embed body>header.hero,html.embed body>footer.hero{display:none}html.embed body{background:transparent}html.embed main.band{padding-top:4px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{background:var(--dark);color:#fff}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px 40px;align-items:end}
+.brand{display:flex;align-items:center;gap:14px;margin-bottom:22px}
+.brand img{height:34px;width:auto}
+.brand>span{font-size:13px;color:#A9AFB6;border-left:1px solid #33383E;padding-left:14px}
+.hero h1{font-size:clamp(34px,4.6vw,56px);font-weight:800}
+.hero p{color:#C9CDD2;margin:10px 0 0;max-width:640px}
+.note{border:1.5px solid #52D69E;color:#fff;border-radius:10px;padding:12px 16px;font-weight:600;font-size:15px;max-width:440px}
+.note b{color:#52D69E}
+@media(max-width:820px){.hero .wrap{grid-template-columns:minmax(0,1fr)}}
+</style>
+<header class="band hero"><div class="wrap">
+  <div>
+    <div class="brand"><img src="../../assets/img/logo/esilent-logo-negativ-transparent.svg" alt="eSilent"><span>BESS planning tool · prototype · data as of <span id="stand">05.12.2026</span></span></div>
+    <h1>BESS site planning</h1>
+    <p>Clearances, fire-safety notes and noise control for battery storage in the EU – from commercial cabinets to containers, with site plan, 3D sketch and noise solution.</p>
+  </div>
+  <div class="note"><b>Planning aid.</b> Does not replace a fire-safety concept, a noise assessment or permit planning. Values without guarantee – check the sources.</div>
+</div></header>
+
+<style>
+.main{display:grid;grid-template-columns:360px minmax(0,1fr);gap:20px;align-items:start}
+.panel{background:var(--pan);border:1px solid var(--line);border-radius:10px;padding:18px}
+.form h3{font-size:15px;font-weight:700;margin:20px 0 10px;padding-top:14px;border-top:1px solid var(--line);color:var(--acc)}
+.form h3:first-child{margin-top:0;padding-top:0;border-top:0}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 10px}
+label{display:block;font-size:13px;color:var(--mut);font-weight:500}
+label input,label select{display:block;width:100%;margin-top:3px;height:44px;padding:6px 10px;background:var(--soft);border:1px solid var(--line);border-radius:6px}
+.full{grid-column:1/-1}
+.chk{display:flex;gap:10px;align-items:center;font-size:14px;color:var(--ink);min-height:38px}
+.chk input{width:20px;height:20px;accent-color:var(--acc);flex:none}
+.hint{font-size:13px;color:var(--mut);margin:8px 0 0}
+.src{font-size:13px;color:var(--mut)}
+.right{display:grid;gap:16px}
+.tabs{display:flex;gap:4px;flex-wrap:wrap}
+.tabs button{height:44px;padding:0 16px;border:1px solid var(--line);background:var(--pan);border-radius:8px;font-weight:600;font-size:15px;cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--dark);color:#fff;border-color:var(--dark)}
+.view{position:relative;height:clamp(380px,48vw,580px);background:var(--pan);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.pane{position:absolute;inset:0;display:none}
+.pane.on{display:block}
+.pane>svg{position:absolute;inset:0;width:100%;height:100%}
+.pane svg text{font-family:Inter,sans-serif;paint-order:stroke;stroke:var(--pan);stroke-width:4px}
+.cap{position:absolute;left:12px;bottom:10px;right:12px;font-size:13px;color:var(--mut);pointer-events:none;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.ctl3d{position:absolute;right:10px;top:10px;display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
+.ctl3d button{height:36px;padding:0 10px;border:1px solid var(--line);background:var(--pan);border-radius:6px;font-size:14px;font-weight:600;cursor:pointer}
+#p3 svg{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}#p3 svg text{font-family:Inter,sans-serif;paint-order:stroke;stroke:var(--pan);stroke-width:4px}
+.rend{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:0;height:100%}
+.rend figure{margin:0;position:relative;overflow:hidden}
+.rend img{width:100%;height:100%;object-fit:cover;display:block}
+.rend figcaption{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(transparent,rgba(0,0,0,.72));color:#fff;padding:28px 14px 12px;font-size:14px}
+.rend figcaption b{display:block;font-size:16px}
+.rend .side{display:grid;grid-template-rows:1fr 1fr}
+.rend .on{outline:4px solid var(--acc);outline-offset:-4px}
+.verdict{font-size:clamp(17px,1.9vw,21px);font-weight:650;padding:14px 18px;border-left:6px solid var(--ink);background:var(--pan);border-radius:10px}
+.verdict.bad{border-color:var(--red)}.verdict.good{border-color:var(--ok)}.verdict.mid{border-color:var(--warn)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.kpi{background:var(--pan);padding:12px 14px}
+.kpi b{display:block;font-size:clamp(20px,2vw,27px);font-weight:800;line-height:1.15}
+.kpi span{font-size:13px;color:var(--mut)}
+.kpi.bad b{color:var(--red)}.kpi.good b{color:var(--ok)}.kpi.mid b{color:var(--warn)}
+@media(max-width:900px){.main{grid-template-columns:minmax(0,1fr)}.right{order:-1}}
+@media(max-width:600px){.rend{grid-template-columns:minmax(0,1fr)}.rend .side{display:none}}
+</style>
+<main class="band"><div class="wrap main">
+  <form class="panel form" id="f" autocomplete="off">
+    <h3>Unit</h3>
+    <div class="row">
+      <label>Category<select id="cat"><option value="">All</option><option value="Heim">Home</option><option value="Gewerbe" selected>Commercial</option><option>Utility</option><option>PCS/Trafo</option></select></label>
+      <label>Number of units<input id="n" type="number" min="1" max="200" value="6"></label>
+      <label class="full">Model (database)<select id="dev"></select></label>
+      <label>Length / width mm<input id="dL" type="number"></label>
+      <label>Depth mm<input id="dB" type="number"></label>
+      <label>Height mm<input id="dH" type="number"></label>
+      <label>Capacity kWh<input id="dK" type="number" step="0.1"></label>
+      <label>Sound power LwA dB(A)<input id="dLw" type="number" step="0.1"></label>
+      <label>Service front mm<input id="dF" type="number" placeholder="missing"></label>
+      <label>Clearance side mm<input id="dS" type="number" placeholder="missing"></label>
+      <label>Clearance rear mm<input id="dR" type="number" placeholder="missing"></label>
+    </div>
+    <p class="hint" id="devinfo"></p>
+
+    <h3>Arrangement</h3>
+    <div class="row">
+      <label>Rows<input id="rows" type="number" min="1" max="20" value="2"></label>
+      <label>Units per block<input id="bs" type="number" min="1" max="20" value="3"></label>
+      <label class="full">Installation<select id="pl"><option value="aussen">Outdoor, free-standing</option><option value="innen">Indoor (room)</option></select></label>
+      <label class="full chk"><input id="lsft" type="checkbox"> Large-scale fire test available (UL 9540A Ed. 6 / NFPA 855:2026)</label>
+      <label class="full chk"><input id="wall" type="checkbox"> Fire wall to reduce clearances planned</label>
+      <label class="full chk"><input id="lw" type="checkbox" checked> Sufficient fire-water supply</label>
+      <label class="full">Transformer nearby<select id="tr"><option value="giess">Cast resin</option><option value="oel">Oil</option><option value="none">none</option></select></label>
+    </div>
+
+    <h3>Site</h3>
+    <div class="row">
+      <label class="full">Country<select id="cc"></select></label>
+      <label>Available to building m<input id="aB" type="number" step="0.1" value="8"></label>
+      <label>Available to boundary m<input id="aP" type="number" step="0.1" value="4"></label>
+      <label>Available to transformer m<input id="aT" type="number" step="0.1" value="6"></label>
+      <label class="chk" style="align-self:end"><input id="ext" type="checkbox"> Outside built-up area (DE)</label>
+    </div>
+
+    <h3>Noise at nearest receptor</h3>
+    <div class="row">
+      <label class="full">Zone type<select id="zone"></select></label>
+      <label>Distance m<input id="d" type="number" min="1" step="1" value="60"></label>
+      <label>Reflection<select id="refl"><option value="0">free field (0 dB)</option><option value="3">1 wall (+3 dB)</option><option value="6">corner (+6 dB)</option></select></label>
+      <label>Tonal/impulse penalty<select id="kt"><option value="0">0 dB</option><option value="3" selected>3 dB</option><option value="6">6 dB</option></select></label>
+      <label>Target<select id="tg"><option value="0">Limit</option><option value="6" selected>Limit −6 dB</option><option value="10">Limit −10 dB</option></select></label>
+      <label>Background night dB(A)<input id="bg" type="number" step="1" placeholder="optional"></label>
+      <label>Measure<select id="ms"><option value="none">none</option><option value="wall">Noise barrier</option><option value="hood" selected>Acoustic enclosure</option></select></label>
+      <label>Barrier effect dB<input id="mW" type="number" value="10"></label>
+      <label>Enclosure effect dB<input id="mH" type="number" value="15"></label>
+    </div>
+    <p class="hint">eSilent enclosure Standard approx. −15 dB(A), Premium approx. −20 dB(A); barrier depends on project (assumed 10 dB). For permits, the project-specific design counts.</p>
+  </form>
+
+  <div class="right">
+    <div class="tabs" role="tablist">
+      <button type="button" role="tab" aria-selected="true" data-tab="p1">Site plan</button>
+      <button type="button" role="tab" aria-selected="false" data-tab="p3">3D sketch</button>
+      <button type="button" role="tab" aria-selected="false" data-tab="p2">Noise solution</button>
+      <button type="button" role="tab" aria-selected="false" data-tab="p4">Renderings</button>
+    </div>
+    <div class="view">
+      <div class="pane on" id="p1"><svg id="plan" role="img" aria-label="Site plan of the BESS installation"></svg></div>
+      <div class="pane" id="p3"><div class="ctl3d"><button type="button" data-v="iso">Isometric</button><button type="button" data-v="front">Front</button><button type="button" data-v="top">Top</button><button type="button" data-v="io">From receptor</button></div><div class="cap"><span>Drag to rotate · scroll to zoom</span><span id="leg3d"></span></div></div>
+      <div class="pane" id="p2"><svg id="sect" role="img" aria-label="Section of the noise solution"></svg></div>
+      <div class="pane" id="p4"><div class="rend" id="rend"></div></div>
+    </div>
+    <div class="verdict" id="verdict">Loading data …</div>
+    <div class="kpis" id="kpis"></div>
+  </div>
+</div></main>
+
+<style>
+table{border-collapse:collapse;width:100%;background:var(--pan);font-size:14px}
+th,td{text-align:left;vertical-align:top;padding:9px 10px;border-bottom:1px solid var(--line)}
+th{font-size:13px;color:var(--mut);font-weight:600;border-bottom:2px solid var(--ink);background:var(--pan)}
+td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.tw{border:1px solid var(--line);border-radius:10px;overflow:auto;background:var(--pan)}
+.tag{display:inline-block;padding:2px 9px;border-radius:999px;font-size:13px;font-weight:600;white-space:nowrap}
+.t-ok{background:color-mix(in srgb,var(--ok) 15%,transparent);color:var(--ok)}
+.t-bad{background:color-mix(in srgb,var(--red) 15%,transparent);color:var(--red)}
+.t-mid{background:color-mix(in srgb,var(--warn) 17%,transparent);color:var(--warn)}
+.t-info{background:var(--soft);color:var(--mut)}
+.sum{font-variant-numeric:tabular-nums;background:var(--pan);border:1px solid var(--line);border-radius:10px;padding:14px 16px;font-size:15px}
+.sum div{display:flex;justify-content:space-between;gap:16px;padding:4px 0;border-bottom:1px dotted var(--line)}
+.sum div:last-child{border-bottom:0;font-weight:800;color:var(--acc)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
+@media(max-width:800px){.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 5px}.stack thead{display:none}.stack tr{display:grid;padding:8px 0;border-bottom:1px solid var(--line)}.stack td{border:0;padding:2px 6px}}
+</style>
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2 id="chkTitle">Checklist</h2>
+  <div class="tw"><table class="stack" id="chk"><thead><tr><th>Check</th><th>Requirement</th><th>Design</th><th>Result</th><th>Source · status</th></tr></thead><tbody></tbody></table></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap two">
+  <div><h2>Night-time noise forecast</h2><div class="sum" id="sum"></div>
+  <p class="src">Simplified free-field calculation (point source over reflecting ground, A-weighted): Lp = LwA + 10·lg n − (20·lg d + 8) − 0.0019·d + reflection − measure. Permits require a forecast to ISO 9613-2 (octave bands).</p></div>
+  <div><h2 id="addTitle">Further requirements</h2><div class="tw"><table id="add"><thead><tr><th>Topic</th><th>Rule</th><th>Value</th><th>Source</th></tr></thead><tbody></tbody></table></div></div>
+</div></section>
+
+<style>
+.bar{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px;align-items:end}
+.bar label{min-width:160px;flex:1}
+.btn{height:44px;padding:0 18px;background:var(--acc);color:#fff;border:0;border-radius:6px;font-weight:650;cursor:pointer}
+.btn:hover{background:var(--accd)}
+.btn.sm{height:36px;padding:0 12px;font-size:14px}
+textarea{width:100%;min-height:150px;font:13px/1.4 ui-monospace,Menlo,monospace;background:var(--soft);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:8px}
+details{background:var(--pan);border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin-bottom:10px}
+summary{font-weight:650;cursor:pointer}
+</style>
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2>Search the rule base</h2>
+  <div class="bar">
+    <label>Country<select id="rl"></select></label>
+    <label>Topic<select id="rt"><option value="">All</option><option>Fire safety</option><option>Noise/permits</option></select></label>
+    <label style="flex:2">Search<input id="rq" type="search" placeholder="German terms, e.g. Abstand, Löschwasser, Nacht"></label>
+  </div>
+  <p class="src" id="rcount"></p>
+  <div class="tw" style="max-height:520px"><table class="stack" id="rtab"><thead><tr><th>ID</th><th>Country</th><th>Topic</th><th>Rule</th><th>Value</th><th>Status</th><th>Source</th></tr></thead><tbody></tbody></table></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2>Unit database</h2>
+  <div class="bar"><label style="flex:2">Search<input id="gq" type="search" placeholder="Manufacturer or model"></label></div>
+  <div class="tw" style="max-height:480px"><table class="stack" id="gtab"><thead><tr><th>Manufacturer</th><th>Model</th><th>Cat.</th><th>kWh</th><th>Dimensions mm</th><th>LwA</th><th>Clearances</th><th></th></tr></thead><tbody></tbody></table></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2>Export</h2>
+  <details open><summary>Summary (text)</summary><p><button class="btn sm" type="button" data-copy="xSum">Copy</button></p><textarea id="xSum" readonly></textarea></details>
+  <details><summary>Site plan as DXF (R12, mm)</summary><p class="src">Copy, paste into a text file ending in .dxf and open it in CAD.</p><p><button class="btn sm" type="button" data-copy="xDxf">Copy</button></p><textarea id="xDxf" readonly></textarea></details>
+  <details><summary>Project data (JSON)</summary><p><button class="btn sm" type="button" data-copy="xJson">Copy</button></p><textarea id="xJson" readonly></textarea></details>
+</div></section>
+
+<footer class="band hero"><div class="wrap" style="display:block">
+  <div class="brand" style="margin-bottom:12px"><img src="../../assets/img/logo/esilent-logo-negativ-transparent.svg" alt="eSilent" style="height:26px"></div>
+  <p style="font-size:14px;max-width:900px">Prototype of a rule-based planning tool by Silent Engineering. Rules and unit data from public sources (as of 05.12.2026); paid standards (VDE, DIN, ÖNORM, NFPA) captured only via secondary sources. Manufacturer specifications take precedence. Renderings are reference visualisations, not project-specific. Results are a planning aid and replace neither a fire-safety concept nor a noise assessment nor coordination with authorities and the fire brigade.</p>
+</div></footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const f1=x=>(Math.round(x*10)/10).toLocaleString('en-GB',{minimumFractionDigits:1,maximumFractionDigits:1});
+const f0=x=>Math.round(x).toLocaleString('en-GB');
+let D=null,R={};
+
+const COUNTRIES={DE:'Germany',AT:'Austria',CH:'Switzerland',IT:'Italy',FR:'France',NL:'Netherlands',BE:'Belgium',PL:'Poland',DK:'Denmark',SE:'Sweden',FI:'Finland',ES:'Spain',XX:'Other EU country (NFPA/UK reference)'};
+// Immissionsrichtwerte [Bezeichnung, Tag, Nacht, Regel-ID]
+const ZONES={
+ DE:[['Industrial area GI',70,70,'R001'],['Commercial area GE',65,50,'R002'],['Urban area MU',63,45,'R003'],['Core/village/mixed area',60,45,'R004'],['General residential WA/WS',55,40,'R005'],['Pure residential WR',50,35,'R006'],['Spa area/hospital',45,35,'R007']],
+ AT:[['Cat. 1 spa/hospital',45,35,'R057'],['Cat. 2 pure residential',50,40,'R057'],['Cat. 3 residential/village',55,45,'R057'],['Cat. 4 core/mixed',60,50,'R057']],
+ CH:[['ES I (planning value)',50,40,'R063'],['ES II residential (PV)',55,45,'R064'],['ES III mixed (PV)',60,50,'R065'],['ES IV industrial (PV)',65,55,'R066']],
+ IT:[['Classe I aree protette',50,40,'R072'],['Classe II residenziale',55,45,'R073'],['Classe III mista',60,50,'R074'],['Classe IV intensa attività',65,55,'R075'],['Classe V industriale',70,60,'R076'],['Classe VI esclusivamente ind.',70,70,'R077']],
+ FR:[['ICPE at site boundary',70,60,'R089']],
+ NL:[['Standard value facade',50,40,'R094'],['Industrial estate (+5 dB)',55,45,'R097']],
+ BE:[['Flanders residential',45,35,'R111'],['Wallonia residential',50,40,'R113'],['Brussels residential zone 2',45,33,'R114']],
+ PL:[['Spa / hospital',45,40,'R104'],['Detached houses / schools',50,40,'R105'],['Apartment blocks / rural',55,45,'R106'],['City centre >100,000 inh.',55,45,'R107']],
+ DK:[['Commercial/industrial',70,70,'R117'],['Mixed residential/commercial',55,40,'R118'],['Apartment buildings',50,40,'R119'],['Open residential',45,35,'R120']],
+ SE:[['Dwellings',50,40,'R121']],
+ FI:[['Residential (assumed, check value)',55,45,'']],
+ ES:[['Residential (assumed, check Tabla B1)',55,45,'R101']],
+ XX:[['Residential (assumed)',55,45,'']]
+};
+const VERB={E:'recommendation',V:'binding',D:'draft',P:'practice',H:'manufacturer',X:'NFPA/UK reference',A:'planning assumption'};
+
+// Abstandsregeln Freiaufstellung → {v (m), id, verb, txt}
+function distRules(cc,tot,cls,o,dev){
+ const r={},big=tot>=100,util=cls==='Utility';
+ const ref=()=>{r.block=o.lsft?{v:0.9,id:'UK-002',verb:'X',txt:'with test evidence (test report spacing governs)'}:{v:util?6:3,id:util?'UK-001':'US-004',verb:'X',txt:util?'NFCC starting value without test':'NFPA 855 outdoor'};
+   r.bldg={v:o.wall?0.9:3,id:'US-004',verb:'X',txt:o.wall?'with 1-h barrier':'NFPA 855 / IFC'};r.plot={v:o.wall?0.9:3,id:'US-004',verb:'X',txt:'NFPA 855 / IFC'};};
+ if(cls==='Heim'){
+  if(cc==='NL')r.bldg={v:0.5,id:'NL-005',verb:'E',txt:'0.5 m side, 1.5 m above free of combustibles'};
+  else if(cc==='CH')r.bldg={v:2.5,id:'CH-003',verb:'V',txt:'distance to combustible material'};
+  else r.bldg={v:0,id:'',verb:'H',txt:'no figure found – manufacturer specification'};
+  r.block={v:0,id:'',verb:'H',txt:'manufacturer specification'};return r;}
+ switch(cc){
+  case 'DE':
+   r.block=o.lsft?{v:0.9,id:'UK-002',verb:'X',txt:'with large-scale fire test; spacing per test report'}:(big?{v:5,id:'DE-008',verb:'P',txt:'between blocks (≤4 units), operator practice; BVES 5–10 m'}:{v:0,id:'',verb:'H',txt:'below 100 kWh: manufacturer specification'});
+   r.bldg=big?(o.wall?{v:0,id:'DE-003',verb:'E',txt:'wall ≥0.5 m higher and projecting at the sides'}:{v:5,id:'DE-001',verb:'E',txt:'BVES guide: 5–10 m, case by case'}):{v:3,id:'DE-005',verb:'V',txt:'setback 0.4 H, min. 3 m'};
+   r.plot={v:Math.max(3,0.4*(dev.H||2500)/1000),id:'DE-005',verb:'V',txt:'setback 0.4 H, min. 3 m (check state building code)'};
+   r.trafo=o.tr==='none'?null:{v:o.tr==='oel'?5:3,id:'DE-004',verb:'E',txt:o.tr==='oel'?'oil transformer approx. 5 m':'cast-resin transformer approx. 3 m'};
+   break;
+  case 'AT':
+   if(!big){r.block={v:0,id:'AT-013',verb:'V',txt:'below 100 kWh: manufacturer specification, OIB-RL 2'};r.bldg={v:0,id:'AT-013',verb:'V',txt:'manufacturer specification'};break;}
+   r.block=o.lsft?{v:3,id:'AT-003',verb:'D',txt:'TRVB 165 N: 3 m with UL 9540A large-scale test'}:{v:5,id:'AT-003',verb:'D',txt:'TRVB 165 N: between installations'};
+   r.bldg=o.wall?{v:0,id:'AT-005',verb:'D',txt:'reduction with REI 90 / A2'}:{v:o.lw?4:6,id:'AT-002',verb:'D',txt:o.lw?'with fire-water supply':'without sufficient fire-water supply'};
+   r.plot={v:o.lw?2:3,id:'AT-004',verb:'D',txt:'TRVB 165 N to site boundary'};
+   r.trafo=o.tr==='none'?null:{v:3,id:'AT-006',verb:'D',txt:'to inverter/transformer station'};
+   break;
+  case 'NL':
+   ref();r.block={v:1,id:'NL-002',verb:'E',txt:'PGS 37-1; insurers sometimes 5 m'};r.bldg=o.wall?{v:0,id:'NL-003',verb:'E',txt:'alternative WBDBO 60 min'}:{v:10,id:'NL-003',verb:'E',txt:'insurer recommendation container–building'};
+   break;
+  case 'DK':
+   ref();if(tot<600)r.bldg=o.wall?{v:0,id:'DK-001',verb:'E',txt:'0 m in front of (R)EI 60 facade'}:{v:5,id:'DK-002',verb:'E',txt:'below 600 kWh: 5 m to buildings'};
+   break;
+  case 'FI':
+   ref();r.bldg={v:8,id:'FI-001',verb:'E',txt:'free-standing unit to buildings'};r.block={v:1.5,id:'FI-001',verb:'E',txt:'containers in field ≥1.5 m'};
+   break;
+  case 'PL':
+   ref();r.bldg={v:4,id:'PL-002',verb:'D',txt:'draft WT: max. 120 kWh at facade, else 4 m'};
+   break;
+  case 'CH':
+   ref();r.note={id:tot>100?'CH-005':'CH-004',txt:tot>100?'HL III: preferably outdoors, VKF verification':'HL II: own fire compartment EI 60 or outdoor'};
+   break;
+  default: ref();
+ }
+ if(!r.trafo&&o.tr!=='none'&&cc!=='DE'&&cc!=='AT')r.trafo={v:o.tr==='oel'?5:3,id:'DE-004',verb:'X',txt:'reference value DIN VDE 0101-1 (DE)'};
+ return r;
+}
+
+function opts(){return{n:+$('n').value||1,rows:Math.max(1,+$('rows').value||1),bs:Math.max(1,+$('bs').value||1),pl:$('pl').value,lsft:$('lsft').checked,wall:$('wall').checked,lw:$('lw').checked,tr:$('tr').value,cc:$('cc').value,aB:+$('aB').value,aP:+$('aP').value,aT:+$('aT').value,ext:$('ext').checked,zone:+$('zone').value||0,d:Math.max(1,+$('d').value||1),refl:+$('refl').value,kt:+$('kt').value,tg:+$('tg').value,bg:$('bg').value===''?null:+$('bg').value,ms:$('ms').value,mW:+$('mW').value||0,mH:+$('mH').value||0};}
+function devNow(){const b=D.devices[+$('dev').value]||{};const g=id=>$(id).value===''?null:+$(id).value;
+ return Object.assign({},b,{L:g('dL')||1000,B:g('dB')||800,H:g('dH')||2000,kwh:g('dK')||0,lw:g('dLw')??b.lw,gf:g('dF'),gs:g('dS'),gb:g('dR'),lwEdited:g('dLw')!==b.lw});}
+
+function layout(dev,o,dr){
+ const hood=o.ms==='hood';
+ const w=dev.L/1000,dp=dev.B/1000;
+ const cs=Math.max((dev.gs||0)/1000,hood?0.5:0);
+ const cf=dev.gf!=null?dev.gf/1000:(dev.k==='Heim'?0.6:1.0);
+ const cb=Math.max((dev.gb||0)/1000,hood?0.5:0);
+ const ug=Math.max((dev.gu||0)/1000,cs,0.1);
+ const bg=Math.max(dr.block?dr.block.v:0,ug);
+ const perRow=Math.ceil(o.n/o.rows);
+ const rg=Math.max(bg,cf+cb);
+ const pos=[];let maxX=0;
+ for(let i=0;i<o.n;i++){const r=Math.floor(i/perRow),c=i%perRow,b=Math.floor(c/o.bs);
+  const x=c*w+(c-b)*ug+b*bg,y=r*(dp+rg);pos.push({x,y,r,c,b});maxX=Math.max(maxX,x+w);}
+ const rowsUsed=Math.ceil(o.n/perRow);
+ const W=maxX,Dd=rowsUsed*dp+(rowsUsed-1)*rg;
+ return {w,dp,cs,cf,cb,ug,bg,rg,perRow,pos,W,D:Dd,rowsUsed,blocks:Math.ceil(perRow/o.bs)*rowsUsed,area:(W+2*cs)*(Dd+cf+cb)};
+}
+
+function noise(dev,o){
+ const z=(ZONES[o.cc]||ZONES.XX)[o.zone]||ZONES.XX[0];
+ let K=o.kt,kNote='tonal/impulse penalty';
+ if(o.cc==='AT'){K=5;kNote='adjustment ÖAL 3 (replaces single penalties)';}
+ if(o.cc==='CH'){K=10+(o.kt>0?Math.min(6,o.kt+1):0);kNote='K1 HVAC night +10 dB, K2 tonality';}
+ if(o.cc==='SE'&&o.kt>0){K=5;kNote='tone/impulse: limit −5 dB';}
+ const meas=o.ms==='wall'?o.mW:o.ms==='hood'?o.mH:0;
+ const Lw=dev.lw+10*Math.log10(o.n);
+ const prop=d=>20*Math.log10(d)+8+0.0019*d;
+ const Lp0=Lw-prop(o.d)+o.refl;
+ const Lp=Lp0-meas;
+ const Lr=Lp+K;
+ const lim=z[2],target=lim-o.tg;
+ const need=Lr+meas-target;
+ let dReq=1;while(dReq<5000&&(Lw-prop(dReq)+o.refl+K)>target)dReq*=1.02;
+ let em=null;if(o.bg!=null){const amb=10*Math.log10(10**(o.bg/10)+10**(Lp/10));em=amb-o.bg;}
+ return{z,K,kNote,meas,Lw,Lp0,Lp,Lr,lim,target,need,dReq,em,limDay:z[1]};
+}
+
+const pill=(c,t)=>`<span class="tag t-${c}">${esc(t)}</span>`;
+function srcLink(id,verb){if(!id)return esc(VERB[verb]||verb||'');const r=R[id];const v=VERB[verb]||verb;return r?`<a href="${esc(r.u)}" target="_blank" rel="noopener">${esc(id)}</a> · ${esc(v)}`:`${esc(id)} · ${esc(v)}`;}
+
+function run(){
+ if(!D)return;
+ const o=opts(),dev=devNow();
+ const tot=(dev.kwh||0)*o.n,cls=tot<20?'Heim':tot<=1000?'Gewerbe':'Utility';
+ const dr=o.pl==='aussen'?distRules(o.cc,tot,cls,o,dev):{};
+ const L=layout(dev,o,dr),N=noise(dev,o);
+ const rows=[];let worst=0;
+ const add=(p,req,plan,st,src,txt)=>{rows.push({p,req,plan,st,src,txt});worst=Math.max(worst,{ok:0,info:0,mid:1,bad:2}[st]);};
+ add('Liability','planning aid, not a proof','—','info','', 'fixed');
+ const chkDist=(name,rule,avail)=>{if(!rule)return;const st=avail>=rule.v?'ok':(rule.verb==='V'?'bad':'mid');
+  add(name,`${f1(rule.v)} m – ${rule.txt}`,`${f1(avail)} m available`,st,srcLink(rule.id,rule.verb),st==='ok'?'met':st==='bad'?'not met':'not met – wall, test or agreement');};
+ if(o.pl==='aussen'){
+  if(dr.block)add('Spacing between blocks',`${f1(dr.block.v)} m – ${dr.block.txt}`,`${f1(L.bg)} m in site plan`,'ok',srcLink(dr.block.id,dr.block.verb),'applied in site plan');
+  chkDist('Distance to buildings',dr.bldg,o.aB);chkDist('Distance to site boundary',dr.plot,o.aP);chkDist('Distance to transformer',dr.trafo,o.aT);
+  if(dr.note)add('National rule',dr.note.txt,'—','info',srcLink(dr.note.id,'V'),'observe');
+  if(o.bs>4&&o.cc==='DE'&&tot>=100)add('Block size','max. 4 units per block',`${o.bs} per block`,'mid',srcLink('DE-008','P'),'reduce block size');
+ }else{
+  add('Indoor installation',cls==='Utility'?'large storage indoors only case by case with proof':'observe room requirements (see further requirements)',`${f0(tot)} kWh`,cls==='Utility'?'bad':'mid','', 'check room, ventilation, explosion protection');
+ }
+ add('Manufacturer clearances',dev.gf!=null||dev.gs!=null?'from manufacturer documents':'manufacturer data missing',`front ${f1(L.cf)} m, side ${f1(L.cs)} m, rear ${f1(L.cb)} m`,dev.gf!=null&&dev.gs!=null?'ok':'mid',esc(dev.graw||'assumed: front 1.0 m'),dev.gf!=null&&dev.gs!=null?'applied':'manufacturer enquiry needed');
+ if(o.ms==='hood'&&dev.vent)add('Pressure relief','relief areas must not be covered','enclosure planned','mid','manufacturer data','enclosure open at top or flaps free – check position');
+ if(o.ms==='hood'&&dev.k==='Utility')add('Solution type','container: barrier recommended instead of enclosure','enclosure','mid','planning rule','switch to barrier');
+ if(o.ms==='hood'&&dev.k!=='Utility')add('Enclosure clearances','500 mm side, 800 mm top','in site plan','ok','eSilent planning rule','applied');
+ const sSt=N.Lr<=N.target?'ok':N.Lr<=N.lim?'mid':'bad';
+ add('Noise at night',`target ${f1(N.target)} dB(A) (${N.z[0]}: ${N.lim} dB(A))`,`${f1(N.Lr)} dB(A) rating level`,sSt,srcLink(N.z[3],'V'),sSt==='ok'?'met':sSt==='mid'?'limit met, target not':'limit exceeded');
+ if(N.em!=null){const lim=(o.cc==='FR'||o.cc==='IT')?3:6;const st=N.em<=lim?'ok':'bad';add(o.cc==='IT'?'Differential criterion night':'Emergence night',`≤ ${lim} dB above background`,`+${f1(N.em)} dB`,st,srcLink(o.cc==='IT'?'R078':'R088','V'),st==='ok'?'met':'exceeded');}
+ if(dev.lwq&&dev.lwq.startsWith('Annahme')&&!dev.lwEdited)add('Noise data','LwA to ISO 3744/9614 from manufacturer','assumed '+f1(dev.lw)+' dB(A)','mid','','manufacturer enquiry needed');
+ if(o.cc==='DE'&&o.ext)add('Planning law (DE)','§ 35 (1) no. 11/12 BauGB (since 23.12.2025)','outside built-up area','info',srcLink(firstId('DE','§ 35')||'', 'V'),'check conditions; 100 m to substation in 2026 draft');
+ $('chk').tBodies[0].innerHTML=rows.map(r=>`<tr><td><b>${esc(r.p)}</b></td><td>${esc(r.req)}</td><td>${esc(r.plan)}</td><td>${pill(r.st,r.txt)}</td><td>${r.src}</td></tr>`).join('');
+ $('chkTitle').textContent=`Checklist – ${COUNTRIES[o.cc]}, ${cls} (${f0(tot)} kWh)`;
+ // weitere Anforderungen
+ const cats=o.pl==='aussen'?['Löschwasser','Detektion/Löschung','Zugang','Kennzeichnung','Genehmigung','Planungsrecht','Schwellenwert']:['Raum','Lüftung/Entgasung','Löschwasser','Detektion/Löschung','Schwellenwert','Genehmigung'];
+ const gm=g=>!g||g==='alle'||g.includes(cls);
+ const lands=o.cc==='XX'?['US','UK','EU']:[o.cc,'EU'];
+ const extra=D.rules.filter(r=>lands.some(l=>r.land===l||r.land.startsWith(l+'-'))&&cats.some(c=>r.b.startsWith(c))&&gm(r.g));
+ $('addTitle').textContent=`Further requirements (${extra.length}, German source texts)`;
+ $('add').tBodies[0].innerHTML=extra.slice(0,40).map(r=>`<tr><td>${esc(r.b)}</td><td>${esc(r.r)}<div class="src">${esc(r.c)}</div></td><td>${esc(r.w)}</td><td><a href="${esc(r.u)}" target="_blank" rel="noopener">${esc(r.id)}</a><div class="src">${esc(r.v)}</div></td></tr>`).join('')||'<tr><td colspan="4">No further entries for this selection.</td></tr>';
+ // Schall-Summe
+ const s=[['LwA per unit',f1(dev.lw)+' dB(A)'],[`+10·lg ${o.n} units`,'+'+f1(10*Math.log10(o.n))+' dB'],[`Propagation ${f0(o.d)} m`,'−'+f1(20*Math.log10(o.d)+8+0.0019*o.d)+' dB'],['Reflection','+'+o.refl+' dB'],['Measure','−'+f1(N.meas)+' dB'],[N.kNote,'+'+f1(N.K)+' dB'],['Rating level at night',f1(N.Lr)+' dB(A)']];
+ $('sum').innerHTML=s.map(x=>`<div><span>${esc(x[0])}</span><span>${esc(x[1])}</span></div>`).join('');
+ // KPIs + Verdict
+ const k=[[f0(tot)+' kWh','Total capacity · '+cls,''],[f1(L.W)+' × '+f1(L.D)+' m','Field without clearances',''],[f0(L.area)+' m²','Area incl. manufacturer clearances',''],[f1(N.Lr)+' dB(A)','at night at receptor, target '+f1(N.target),sSt==='ok'?'good':sSt==='mid'?'mid':'bad'],[N.need>0?f1(N.need)+' dB':'none','reduction needed without measure',N.need>0?'mid':'good'],[f0(N.dReq)+' m','distance without measure',N.dReq>o.d?'mid':'good']];
+ $('kpis').innerHTML=k.map(x=>`<div class="kpi ${x[2]}"><b>${esc(x[0])}</b><span>${esc(x[1])}</span></div>`).join('');
+ const bad=rows.filter(r=>r.st==='bad').length,mid=rows.filter(r=>r.st==='mid').length;
+ let rec=N.need<=0?'without noise measure':N.need<=o.mW?'with a noise barrier':N.need<=o.mH?(dev.k==='Utility'?'with a high barrier or enclosure':'with an acoustic enclosure'):(N.need<=20&&dev.k!=='Utility')?'with eSilent Premium enclosure (approx. −20 dB)':'only with enclosure plus greater distance';
+ const v=$('verdict');v.className='verdict '+(worst===2?'bad':worst===1?'mid':'good');
+ v.textContent=`${o.n} × ${dev.h||''} ${dev.m||'unit'}: ${bad?bad+' item(s) not met':'no hard conflicts'}${mid?', '+mid+' to check':''}. Night-time noise solvable ${rec}.`;
+ draw(dev,o,L,dr,N);drawViews(dev,o,L,dr,N);
+ exportAll(dev,o,L,dr,N,rows,tot,cls);
+ try{localStorage.setItem('bessplan_en',JSON.stringify(formState()));}catch(e){}
+}
+function firstId(l,t){const r=D.rules.find(x=>x.land.startsWith(l)&&(x.r+x.c).includes(t));return r&&r.id;}
+
+let last=null;
+function draw(dev,o,L,dr,N){last={dev,o,L,dr,N};const s=$('plan'),W=s.clientWidth,H=s.clientHeight;if(!W)return;
+ const zone=o.pl==='aussen'?Math.max(dr.bldg?dr.bldg.v:0,dr.plot?dr.plot.v:0,1):1;
+ const ext={x0:-L.cs-zone,y0:-L.cb-zone,x1:L.W+L.cs+zone,y1:L.D+L.cf+zone};
+ const mg={l:64,r:40,t:46,b:70};
+ const sc=Math.min((W-mg.l-mg.r)/(ext.x1-ext.x0),(H-mg.t-mg.b)/(ext.y1-ext.y0));
+ const ox=mg.l+((W-mg.l-mg.r)-(ext.x1-ext.x0)*sc)/2-ext.x0*sc,oy=mg.t+((H-mg.t-mg.b)-(ext.y1-ext.y0)*sc)/2-ext.y0*sc;
+ const X=x=>ox+x*sc,Y=y=>oy+y*sc;let g='';
+ g+=`<defs><pattern id="hz" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="8" stroke="var(--red)" stroke-width="1" opacity=".25"/></pattern></defs>`;
+ if(o.pl==='aussen'&&dr.bldg&&dr.bldg.v>0){const z=dr.bldg.v;g+=`<rect x="${X(-L.cs-z)}" y="${Y(-L.cb-z)}" width="${(L.W+2*L.cs+2*z)*sc}" height="${(L.D+L.cf+L.cb+2*z)*sc}" fill="url(#hz)" stroke="var(--red)" stroke-dasharray="7 5" stroke-width="1.5"/>`;
+  g+=`<text x="${X(-L.cs-z)+6}" y="${Y(-L.cb-z)-8}" font-size="14" font-weight="700" fill="var(--red)">Safety distance to buildings ${f1(z)} m</text>`;}
+ g+=`<rect x="${X(-L.cs)}" y="${Y(-L.cb)}" width="${(L.W+2*L.cs)*sc}" height="${(L.D+L.cf+L.cb)*sc}" fill="none" stroke="var(--mut)" stroke-dasharray="3 4"/>`;
+ const hood=o.ms==='hood'&&dev.k!=='Utility';
+ L.pos.forEach((p,i)=>{
+  g+=`<rect x="${X(p.x)}" y="${Y(p.y+L.dp)}" width="${L.w*sc}" height="${Math.min(L.cf,L.rg)*sc}" fill="var(--soft)" stroke="none"/>`;
+  g+=`<rect x="${X(p.x)}" y="${Y(p.y)}" width="${L.w*sc}" height="${L.dp*sc}" fill="var(--ink)"/>`;
+  if(L.w*sc>18)g+=`<text x="${X(p.x+L.w/2)}" y="${Y(p.y+L.dp/2)+5}" text-anchor="middle" font-size="13" font-weight="700" fill="var(--pan)" style="stroke:none">${i+1}</text>`;});
+ if(hood){const bl={};L.pos.forEach(p=>{const k=p.r+'-'+p.b;const b=bl[k]||(bl[k]={x0:1e9,x1:-1e9,y0:p.y,y1:p.y+L.dp});b.x0=Math.min(b.x0,p.x);b.x1=Math.max(b.x1,p.x+L.w);});
+  Object.values(bl).forEach(b=>{g+=`<rect x="${X(b.x0-0.5)}" y="${Y(b.y0-0.5)}" width="${(b.x1-b.x0+1)*sc}" height="${(b.y1-b.y0+1)*sc}" fill="none" stroke="var(--acc)" stroke-width="3"/>`;});}
+ if(o.ms==='wall'||(o.ms==='hood'&&dev.k==='Utility')){g+=`<line x1="${X(-L.cs)}" y1="${Y(L.D+L.cf)}" x2="${X(L.W+L.cs)}" y2="${Y(L.D+L.cf)}" stroke="var(--acc)" stroke-width="7"/><text x="${X(L.W+L.cs)}" y="${Y(L.D+L.cf)+20}" text-anchor="end" font-size="13" font-weight="700" fill="var(--acc)">${o.ms==='hood'?'Barrier / enclosure':'Noise barrier'}</text>`;}
+ // Bemaßung
+ const dim=(x1,y1,x2,y2,t,off)=>{const v=y1===y2;const a=v?`M${x1},${y1+off}H${x2}`:`M${x1+off},${y1}V${y2}`;
+  const tx=v?(x1+x2)/2:x1+off-6,ty=v?y1+off-6:(y1+y2)/2;return `<path d="${a}" stroke="var(--ink)" stroke-width="1.2" fill="none" marker-start="url(#ar)" marker-end="url(#ar)"/><text x="${tx}" y="${ty}" text-anchor="middle" font-size="14" font-weight="700" fill="var(--ink)" ${v?'':`transform="rotate(-90 ${tx} ${ty})"`}>${t}</text>`;};
+ g=`<defs><marker id="ar" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9" fill="none" stroke="var(--ink)" stroke-width="1.5"/></marker></defs>`+g;
+ g+=dim(X(0),Y(L.D+L.cf),X(L.W),Y(L.D+L.cf),f1(L.W)+' m',26);
+ g+=dim(X(0),Y(0),X(0),Y(L.D),f1(L.D)+' m',-Math.max(30,(L.cs)*sc+14));
+ if(L.perRow>o.bs){const p=L.pos[o.bs-1];g+=`<text x="${X(p.x+L.w+L.bg/2)}" y="${Y(-L.cb)-8}" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ink)">${f1(L.bg)} m</text><line x1="${X(p.x+L.w)}" y1="${Y(-L.cb)-4}" x2="${X(p.x+L.w+L.bg)}" y2="${Y(-L.cb)-4}" stroke="var(--ink)" marker-start="url(#ar)" marker-end="url(#ar)"/>`;}
+ g+=`<text x="${W-14}" y="${H-14}" text-anchor="end" font-size="14" fill="var(--mut)">Immissionsort ${f0(o.d)} m →</text>`;
+ if(W>=620)g+=`<text x="14" y="${H-14}" font-size="13" fill="var(--mut)">Plan view · grey: service area · dashed: manufacturer clearance</text>`;
+ s.innerHTML=g;}
+const ro=new ResizeObserver(()=>{if(!last)return;draw(last.dev,last.o,last.L,last.dr,last.N);if(curTab==='p2')drawSection(last.dev,last.o,last.L,last.N);if(curTab==='p3')render3d();});ro.observe(document.querySelector('.view'));
+
+function exportAll(dev,o,L,dr,N,rows,tot,cls){
+ const t=[`BESS site planning (prototype) – planning aid, does not replace fire-safety concept/noise assessment`,`Land: ${COUNTRIES[o.cc]} · Aufstellung: ${o.pl==='aussen'?'outdoor':'indoor'}`,`Unit: ${o.n} × ${dev.h} ${dev.m} (${f0(dev.kwh)} kWh) = ${f0(tot)} kWh (${cls})`,`Field: ${f1(L.W)} × ${f1(L.D)} m, ${L.rowsUsed} row(s), blocks of ${o.bs}, block spacing ${f1(L.bg)} m`,`Night noise: Lr ${f1(N.Lr)} dB(A), target ${f1(N.target)} dB(A) (${N.z[0]}, limit ${N.lim})`,'',...rows.map(r=>`- ${r.p}: ${r.req} | ${r.plan} | ${r.txt}`)];
+ $('xSum').value=t.join('\n');
+ $('xJson').value=JSON.stringify({input:formState(),geraet:{hersteller:dev.h,modell:dev.m,L:dev.L,B:dev.B,H:dev.H,kwh:dev.kwh,lwa:dev.lw},ergebnis:{gesamt_kwh:tot,klasse:cls,feld_m:[+L.W.toFixed(2),+L.D.toFixed(2)],blockabstand_m:L.bg,lr_nacht:+N.Lr.toFixed(1),zielwert:N.target,abstaende:dr}},null,1);
+ const mm=v=>Math.round(v*1000);let e=[];
+ const line=(a,b,c,d,ly)=>e.push('0','LINE','8',ly,'10',mm(a),'20',mm(-b),'30','0','11',mm(c),'21',mm(-d),'31','0');
+ const rect=(x,y,w,h,ly)=>{line(x,y,x+w,y,ly);line(x+w,y,x+w,y+h,ly);line(x+w,y+h,x,y+h,ly);line(x,y+h,x,y,ly);};
+ const text=(x,y,h,s,ly)=>e.push('0','TEXT','8',ly,'10',mm(x),'20',mm(-y),'30','0','40',mm(h),'1',s);
+ L.pos.forEach((p,i)=>{rect(p.x,p.y,L.w,L.dp,'BESS');text(p.x+0.1,p.y+L.dp/2,0.25,'E'+(i+1),'TEXT');});
+ rect(-L.cs,-L.cb,L.W+2*L.cs,L.D+L.cf+L.cb,'ABSTAND_HERSTELLER');
+ if(dr.bldg&&dr.bldg.v>0){const z=dr.bldg.v;rect(-L.cs-z,-L.cb-z,L.W+2*L.cs+2*z,L.D+L.cf+L.cb+2*z,'SCHUTZABSTAND');text(-L.cs-z,-L.cb-z-0.4,0.35,'Safety distance '+z+' m','TEXT');}
+ text(0,L.D+L.cf+1.2,0.35,`${o.n} x ${dev.m} - planning aid`,'TEXT');
+ $('xDxf').value=['0','SECTION','2','ENTITIES',...e,'0','ENDSEC','0','EOF'].join('\n');
+}
+
+const FIELDS=['cat','n','rows','bs','pl','lsft','wall','lw','tr','cc','aB','aP','aT','ext','zone','d','refl','kt','tg','bg','ms','mW','mH'];
+function formState(){const s={};FIELDS.forEach(k=>{const el=$(k);s[k]=el.type==='checkbox'?el.checked:el.value;});s.dev=$('dev').value;return s;}
+
+function fillDevSel(keep){const c=$('cat').value;const list=D.devices.map((d,i)=>[d,i]).filter(([d])=>!c||d.k===c).sort((a,b)=>(a[0].h+a[0].m).localeCompare(b[0].h+b[0].m));
+ $('dev').innerHTML=list.map(([d,i])=>`<option value="${i}">${esc(d.h)} · ${esc(d.m)}${d.kwh?' · '+f0(d.kwh)+' kWh':''}</option>`).join('');
+ if(keep!=null&&list.some(([,i])=>String(i)===String(keep)))$('dev').value=keep;}
+const LWQ=q=>q.replace('LwA laut Quelle','LwA per source').replace('Annahme (kein Herstellerwert)','assumed (no manufacturer value)').replace('aus LpA in 1 m geschätzt (ISO 3744 Hüllfläche)','estimated from LpA at 1 m (ISO 3744 surface)').replace('Angabe ohne Bezug – als LpA in 1 m angenommen','value without reference – assumed LpA at 1 m').replace('aus LpA in 10 m geschätzt','estimated from LpA at 10 m').replace('aus LpA in 5 m geschätzt','estimated from LpA at 5 m');
+function loadDev(){const d=D.devices[+$('dev').value];if(!d)return;
+ const set=(id,v)=>$(id).value=v==null?'':Math.round(v*10)/10;
+ set('dL',d.L);set('dB',d.B);set('dH',d.H);set('dK',d.kwh);set('dLw',d.lw);set('dF',d.gf);set('dS',d.gs);set('dR',d.gb);
+ $('devinfo').innerHTML=`LwA: ${esc(LWQ(d.lwq))}${d.sraw?' – source: “'+esc(d.sraw)+'”':''}. Cooling: ${esc(d.cool||'–')}. ${d.vent?'<b>Pressure relief/explosion protection mentioned.</b> ':''}<a href="${esc(d.url)}" target="_blank" rel="noopener">Datasheet</a>`;}
+function fillZones(){const z=ZONES[$('cc').value]||ZONES.XX;$('zone').innerHTML=z.map((x,i)=>`<option value="${i}">${esc(x[0])} – ${x[1]}/${x[2]} dB(A)</option>`).join('');
+ if($('cc').value==='DE')$('zone').value=4;}
+
+function rulesTable(){const l=$('rl').value,t=$('rt').value,q=$('rq').value.toLowerCase();
+ const list=D.rules.filter(r=>(!l||r.land===l||r.land.startsWith(l+'-'))&&(!t||r.t===t)&&(!q||(r.r+' '+r.c+' '+r.b+' '+r.w).toLowerCase().includes(q)));
+ $('rcount').textContent=`${list.length} of ${D.rules.length} rules (source texts in German)`;
+ $('rtab').tBodies[0].innerHTML=list.map(r=>`<tr><td>${esc(r.id)}</td><td>${esc(r.land)}</td><td>${esc(r.b)}</td><td>${esc(r.r)}<div class="src">${esc(r.c)}</div></td><td>${esc(r.w)}</td><td>${esc(r.v)}<div class="src">${esc(r.s)}</div></td><td><a href="${esc(r.u)}" target="_blank" rel="noopener">${esc(r.q||'Source')}</a></td></tr>`).join('');}
+function devTable(){const q=$('gq').value.toLowerCase();
+ const list=D.devices.map((d,i)=>[d,i]).filter(([d])=>!q||(d.h+' '+d.m).toLowerCase().includes(q));
+ $('gtab').tBodies[0].innerHTML=list.map(([d,i])=>`<tr><td>${esc(d.h)}</td><td>${esc(d.m)}</td><td>${esc(d.k)}</td><td class="n">${d.kwh?f0(d.kwh):'–'}</td><td class="n">${f0(d.L)}×${f0(d.B)}×${d.H?f0(d.H):'–'}</td><td class="n">${f1(d.lw)}${d.lwq.startsWith('Annahme')?' *':''}</td><td>${d.gf!=null||d.gs!=null?pill('ok','available'):pill('mid','missing')}</td><td><button class="btn sm" type="button" data-use="${i}">Use</button></td></tr>`).join('');}
+
+function boot(data){D=data;R={};D.rules.forEach(r=>R[r.id]=r);$('stand').textContent=D.stand;
+ $('cc').innerHTML=Object.entries(COUNTRIES).map(([k,v])=>`<option value="${k}">${esc(v)}</option>`).join('');
+ const lands=[...new Set(D.rules.map(r=>r.land.split('-')[0]))].sort();$('rl').innerHTML='<option value="">All</option>'+lands.map(l=>`<option>${esc(l)}</option>`).join('');
+ let st=null;try{st=JSON.parse(localStorage.getItem('bessplan_en')||'null');}catch(e){}
+ if(st){['cat','cc'].forEach(k=>{if(st[k]!=null)$(k).value=st[k];});}
+ fillDevSel();fillZones();
+ if(st){FIELDS.forEach(k=>{const el=$(k);if(st[k]==null)return;if(el.type==='checkbox')el.checked=st[k];else el.value=st[k];});if(st.dev!=null)$('dev').value=st.dev;}
+ else{const i=D.devices.findIndex(d=>d.m.startsWith('LUNA2000-215'));if(i>=0)$('dev').value=i;}
+ $('rl').value=$('cc').value==='XX'?'':$('cc').value;
+ loadDev();rulesTable();devTable();run();}
+
+$('f').addEventListener('input',e=>{const id=e.target.id;if(id==='cat'){fillDevSel();loadDev();}else if(id==='dev')loadDev();else if(id==='cc'){fillZones();$('rl').value=$('cc').value==='XX'?'':$('cc').value;rulesTable();}run();});
+$('f').addEventListener('submit',e=>e.preventDefault());
+['rl','rt','rq'].forEach(k=>$(k).addEventListener('input',rulesTable));
+$('gq').addEventListener('input',devTable);
+$('gtab').addEventListener('click',e=>{const b=e.target.closest('[data-use]');if(!b)return;$('cat').value='';fillDevSel();$('dev').value=b.dataset.use;loadDev();run();$('f').scrollIntoView({behavior:'smooth'});});
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-copy]');if(!b)return;const ta=$(b.dataset.copy);try{await navigator.clipboard.writeText(ta.value);b.textContent='Copied';}catch(err){ta.select();b.textContent='Selected – Ctrl+C';}setTimeout(()=>b.textContent='Copy',1800);});
+
+
+// ---------- Ansichten: Tabs, Schnitt, 3D, Renderings ----------
+let curTab='p1',dirty3d=true;
+document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;curTab=b.dataset.tab;
+ document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-selected',x===b?'true':'false'));
+ document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('on',p.id===curTab));
+ if(last)drawViews(last.dev,last.o,last.L,last.dr,last.N);});
+
+function drawViews(dev,o,L,dr,N){
+ if(curTab==='p2')drawSection(dev,o,L,N);
+ if(curTab==='p4')drawRend(dev,o);
+ dirty3d=true;if(curTab==='p3'){init3d();build3d();}
+}
+
+const solType=(dev,o)=>o.ms==='none'?'none':(o.ms==='wall'||dev.k==='Utility')?'wall':'hood';
+
+function drawSection(dev,o,L,N){
+ const s=$('sect'),W=s.clientWidth,H=s.clientHeight;if(!W)return;
+ const st=solType(dev,o),Hm=(dev.H||2200)/1000,n=dev.k==='Utility'||dev.k==='PCS/Trafo'?1:Math.min(o.bs,o.n,6);
+ const bw=n*L.w+(n-1)*L.ug;
+ const gy=H-78,left=Math.max(70,W*0.07),avail=W*(W<600?0.5:0.44);
+ const sc=Math.min(avail/(bw+2.5),(gy-90)/(Hm+1.6));
+ const X=x=>left+x*sc,Y=y=>gy-y*sc;let g='';
+ g+=`<defs><marker id="mb" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#3B8FD1"/></marker><marker id="mr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#D9534F"/></marker><pattern id="gh" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="10" stroke="var(--mut)" stroke-width="1" opacity=".5"/></pattern><pattern id="ab" width="6" height="6" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1.1" fill="var(--acc)" opacity=".55"/></pattern></defs>`;
+ g+=`<rect x="0" y="${gy}" width="${W}" height="14" fill="url(#gh)"/><line x1="0" y1="${gy}" x2="${W}" y2="${gy}" stroke="var(--ink)" stroke-width="1.5"/>`;
+ // Geräte
+ for(let i=0;i<n;i++){const x0=i*(L.w+L.ug);g+=`<rect x="${X(x0)}" y="${Y(Hm)}" width="${L.w*sc}" height="${Hm*sc}" fill="#41474f" stroke="#2a2e33"/>`;
+  for(let k=1;k<=3;k++)g+=`<line x1="${X(x0+L.w*0.18)}" y1="${Y(Hm*0.82)+k*5}" x2="${X(x0+L.w*0.82)}" y2="${Y(Hm*0.82)+k*5}" stroke="#7d858d" stroke-width="1.2"/>`;}
+ g+=`<text x="${X(bw/2)}" y="${Y(Hm/2)}" text-anchor="middle" font-size="13" font-weight="700" fill="#fff" style="stroke:none">${n} × BESS</text>`;
+ const src={x:X(bw/2),y:Y(Hm*0.9)};
+ let topY=Hm,lab=[];
+ if(st==='hood'){
+  const hx0=-0.5,hx1=bw+0.5,hh=Hm+0.8;topY=hh;
+  g+=`<rect x="${X(hx0)}" y="${Y(hh)}" width="${(hx1-hx0)*sc}" height="${hh*sc}" fill="var(--tint)" fill-opacity=".3" stroke="var(--acc)" stroke-width="3"/>`;
+  g+=`<rect x="${X(hx0)+3}" y="${Y(hh)+3}" width="${Math.max(4,0.12*sc)}" height="${hh*sc-6}" fill="url(#ab)"/><rect x="${X(hx1)-3-Math.max(4,0.12*sc)}" y="${Y(hh)+3}" width="${Math.max(4,0.12*sc)}" height="${hh*sc-6}" fill="url(#ab)"/>`;
+  const tubes=Math.max(4,Math.round((hx1-hx0)/0.35));for(let i=0;i<tubes;i++){const tx=hx0+0.15+(hx1-hx0-0.3)*i/(tubes-1);g+=`<rect x="${X(tx)-3}" y="${Y(hh+0.35)}" width="6" height="${0.35*sc}" fill="var(--acc)" opacity=".8"/>`;}
+  for(const tx of [0.2,0.5,0.8]){const xx=X(hx0+(hx1-hx0)*tx);g+=`<path d="M${xx},${Y(hh+0.45)} V${Y(hh+1.25)}" stroke="#D9534F" stroke-width="2.2" marker-end="url(#mr)"/>`;}
+  g+=`<path d="M${X(hx0)-40},${Y(0.25)} H${X(hx0)+12}" stroke="#3B8FD1" stroke-width="2.2" marker-end="url(#mb)"/><path d="M${X(hx1)+40},${Y(0.25)} H${X(hx1)-12}" stroke="#3B8FD1" stroke-width="2.2" marker-end="url(#mb)"/>`;
+  g+=`<path d="M${X(hx1)+8},${Y(Hm)} V${Y(hh)}" stroke="var(--ink)" stroke-width="1"/><text x="${X(hx1)+12}" y="${(Y(Hm)+Y(hh))/2+4}" font-size="12" fill="var(--ink)">+0.8 m</text>`;
+  lab=[[X(hx0),Y(hh+1.35),'Exhaust via HSA3 tubes in roof','#D9534F'],[X(hx0)-40,Y(0.25)-14,'Supply air at bottom','#3B8FD1'],[X(hx0)+10,Y(hh)+20,'Enclosure, HSA3 absorber inside','var(--acc)']];
+  if(dev.vent)lab.push([X(hx0),Y(hh+1.35)-18,'Keep pressure relief clear!','var(--red)']);
+ }else if(st==='wall'){
+  const wx=bw+1.0,wh=Hm+1.0;topY=wh;
+  g+=`<rect x="${X(wx)}" y="${Y(wh)}" width="${Math.max(8,0.2*sc)}" height="${wh*sc}" fill="var(--acc)"/><rect x="${X(wx)-3}" y="${Y(wh)}" width="3" height="${wh*sc}" fill="url(#ab)"/>`;
+  g+=`<path d="M${src.x},${src.y} L${X(wx)+4},${Y(wh)}" stroke="var(--mut)" stroke-dasharray="5 4" stroke-width="1.5" fill="none"/>`;
+  g+=`<text x="${X(wx)+Math.max(8,0.2*sc)+6}" y="${Y(wh)+14}" font-size="12" fill="var(--ink)">h ≈ ${f1(wh)} m</text>`;
+  lab=[[X(wx)-10,Y(wh)-10,'Barrier with HSA3 absorber (source side)','var(--acc)'],[X(0),Y(Hm)-10,dev.k==='Utility'?'Coolers/PCS: keep air paths clear':'air paths clear','#3B8FD1']];
+ }else{lab=[[X(0),Y(Hm)-10,'without noise measure','var(--mut)']];}
+ // Haus + Pfad
+ const hx=W-Math.max(110,W*0.13),hw=Math.min(90,W*0.1),hhp=hw*0.8;
+ g+=`<path d="M${hx},${gy} V${gy-hhp} L${hx+hw/2},${gy-hhp-hw*0.45} L${hx+hw},${gy-hhp} V${gy} Z" fill="var(--soft)" stroke="var(--ink)" stroke-width="1.5"/><rect x="${hx+hw*0.2}" y="${gy-hhp*0.75}" width="${hw*0.22}" height="${hw*0.22}" fill="none" stroke="var(--ink)"/><rect x="${hx+hw*0.58}" y="${gy-hhp*0.75}" width="${hw*0.22}" height="${hw*0.22}" fill="none" stroke="var(--ink)"/>`;
+ const fromX=st==='hood'?X(bw+0.5):st==='wall'?X(bw+1.2):X(bw),fromY=Y(topY);
+ const midA=fromX+(hx-fromX)*0.45,midB=fromX+(hx-fromX)*0.55,io={x:hx,y:gy-hhp*0.6};
+ const lineY=t=>fromY+(io.y-fromY)*t;
+ g+=`<path d="M${fromX+6},${fromY} L${midA},${lineY(0.45)}" stroke="var(--acc)" stroke-width="2" stroke-dasharray="2 5" stroke-linecap="round"/><path d="M${midB},${lineY(0.55)} L${io.x-6},${io.y}" stroke="var(--acc)" stroke-width="2" stroke-dasharray="2 5" stroke-linecap="round"/>`;
+ g+=`<text x="${(midA+midB)/2}" y="${lineY(0.5)+5}" text-anchor="middle" font-size="16" font-weight="800" fill="var(--ink)">// ${f0(o.d)} m</text>`;
+ // Werte
+ const ok=N.Lr<=N.target,cls=ok?'var(--ok)':N.Lr<=N.lim?'var(--warn)':'var(--red)';
+ const vx=hx+hw,vy=Math.max(40,gy-hhp-hw*0.45-96);
+ g+=`<text x="${vx}" y="${vy}" text-anchor="end" font-size="13" fill="var(--mut)">Receptor at night</text>`;
+ g+=`<text x="${vx}" y="${vy+22}" text-anchor="end" font-size="14" fill="var(--mut)">without measure ${f1(N.Lr+N.meas)} dB(A)</text>`;
+ g+=`<text x="${vx}" y="${vy+52}" text-anchor="end" font-size="26" font-weight="800" fill="${cls}">${f1(N.Lr)} dB(A)</text>`;
+ g+=`<text x="${vx}" y="${vy+72}" text-anchor="end" font-size="13" fill="var(--mut)">target ${f1(N.target)} · limit ${N.lim}</text>`;
+ g+=`<text x="${left}" y="30" font-size="15" font-weight="700" fill="var(--ink)">Section noise solution · LwA ${f1(N.Lw)} dB(A) total${N.meas?' · reduction '+f1(N.meas)+' dB (assumed)':''}</text>`;
+ lab.forEach(l=>{g+=`<text x="${l[0]}" y="${l[1]}" font-size="13" font-weight="700" fill="${l[3]}">${esc(l[2])}</text>`;});
+ g+=`<text x="${left}" y="${H-20}" font-size="12" fill="var(--mut)">Schematic, not to scale towards receptor · blue supply air · red exhaust · green sound path</text>`;
+ s.innerHTML=g;
+}
+
+function drawRend(dev,o){
+ const st=solType(dev,o);
+ const main=st==='wall'?['foto/render-container.webp','Container with noise barrier','Barrier in front of HVAC and PCS unit']:['foto/bess.webp','Acoustic enclosure around BESS cabinets','Aluminium enclosure on flat roof, supply air at bottom, exhaust via HSA3 tubes'];
+ const sk=st==='wall'?'illu/bess-container.svg':'illu/bess-schrank.svg';
+ $('rend').innerHTML=`<figure class="${st==='none'?'':'on'}"><img src="../../assets/img/${main[0]}" alt="${esc(main[1])}"><figcaption><b>${esc(main[1])}</b>${esc(main[2])} · eSilent reference visualisation</figcaption></figure>
+  <div class="side"><figure style="background:#F2F5F4"><img src="../../assets/img/${sk}" alt="Airflow schematic" style="object-fit:contain"><figcaption><b>Schematic</b>Airflow of the selected solution</figcaption></figure>
+  <figure><img src="../../assets/img/foto/hsa3-roehren.webp" alt="HSA3 tubes"><figcaption><b>HSA3 tubes</b>Absorbers for supply and exhaust air</figcaption></figure></div>`;
+}
+
+// 3D (eigener SVG-Renderer, isometrisch drehbar)
+const V3={th:-0.65,el:0.6,zoom:1};let S3=null;
+function init3d(){
+ if(S3)return;const el=$('p3');const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.id='s3d';svg.setAttribute('role','img');svg.setAttribute('aria-label','3D sketch of the installation');el.insertBefore(svg,el.firstChild);S3=svg;
+ let drag=null;
+ svg.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY};svg.setPointerCapture(e.pointerId);svg.style.cursor='grabbing';});
+ svg.addEventListener('pointermove',e=>{if(!drag)return;V3.th+=(e.clientX-drag.x)*0.008;V3.el=Math.min(1.5,Math.max(0.08,V3.el+(e.clientY-drag.y)*0.006));drag={x:e.clientX,y:e.clientY};render3d();});
+ svg.addEventListener('pointerup',()=>{drag=null;svg.style.cursor='grab';});
+ svg.addEventListener('wheel',e=>{e.preventDefault();V3.zoom=Math.min(4,Math.max(0.4,V3.zoom*(e.deltaY>0?0.9:1.1)));render3d();},{passive:false});
+ el.querySelector('.ctl3d').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;const v=b.dataset.v;
+  if(v==='iso'){V3.th=-0.65;V3.el=0.6;}if(v==='front'){V3.th=0;V3.el=0.12;}if(v==='top'){V3.th=0;V3.el=1.5;}if(v==='io'){V3.th=0.25;V3.el=0.22;}V3.zoom=1;render3d();});
+}
+let SC=null;
+function build3d(){
+ if(!S3||!last||!dirty3d)return;dirty3d=false;
+ const {dev,o,L,dr}=last,Hm=(dev.H||2200)/1000,cx=L.W/2,cz=L.D/2,st=solType(dev,o);
+ const boxes=[],lines=[],labels=[];
+ const B=(x0,x1,y0,y1,z0,z1,col,layer,op,stroke)=>boxes.push({x0,x1,y0,y1,z0,z1,col,layer:layer||1,op:op??1,stroke});
+ L.pos.forEach(p=>B(p.x-cx,p.x+L.w-cx,0,Hm,p.y-cz,p.y+L.dp-cz,'unit',1));
+ const rl=(x0,z0,x1,z1,col,dash)=>lines.push({pts:[[x0,z0],[x1,z0],[x1,z1],[x0,z1],[x0,z0]],col,dash});
+ rl(-L.cs-cx,-L.cb-cz,L.W+L.cs-cx,L.D+L.cf-cz,'var(--mut)','4 4');
+ if(dr.bldg&&dr.bldg.v>0){const z=dr.bldg.v;rl(-L.cs-z-cx,-L.cb-z-cz,L.W+L.cs+z-cx,L.D+L.cf+z-cz,'var(--red)','8 5');labels.push({p:[L.W+L.cs+z-cx,0,-L.cb-z-cz],t:'Safety distance '+f1(z)+' m',col:'var(--red)'});}
+ if(st==='hood'){const bl={};L.pos.forEach(p=>{const k=p.r+'-'+p.b;const b=bl[k]||(bl[k]={x0:1e9,x1:-1e9,y0:p.y});b.x0=Math.min(b.x0,p.x);b.x1=Math.max(b.x1,p.x+L.w);});
+  Object.values(bl).forEach(b=>{const x0=b.x0-0.5-cx,x1=b.x1+0.5-cx,z0=b.y0-0.5-cz,z1=b.y0+L.dp+0.5-cz,h=Hm+0.8;B(x0,x1,0,h,z0,z1,'hood',2,0.42,'var(--acc)');
+   const nx=Math.max(2,Math.min(14,Math.round((x1-x0)/0.5))),nz=Math.max(2,Math.min(6,Math.round((z1-z0)/0.6)));
+   for(let i=0;i<nx;i++)for(let j=0;j<nz;j++){const tx=x0+0.25+(x1-x0-0.5)*i/(nx-1),tz=z0+0.25+(z1-z0-0.5)*j/(nz-1);B(tx-0.06,tx+0.06,h,h+0.3,tz-0.06,tz+0.06,'tube',3);}});
+  labels.push({p:[L.W/2-cx,Hm+1.4,-cz],t:'Enclosure with HSA3 tubes',col:'var(--acc)'});}
+ if(st==='wall'){const zf=L.D+L.cf+0.4-cz,h=Hm+1;B(-L.cs-0.5-cx,L.W+L.cs+0.5-cx,0,h,zf,zf+0.15,'wall',1);labels.push({p:[L.W/2-cx,h+0.4,zf],t:'Barrier h ≈ '+f1(h)+' m',col:'var(--acc)'});}
+ if(o.pl==='aussen'&&o.aB>0){const x1=-(L.cs+o.aB)-cx;B(x1-10,x1,0,6.5,-cz-3,-cz+Math.max(8,L.D+3),'bldg',1);labels.push({p:[x1-5,7,-cz],t:'Building ('+f1(o.aB)+' m)',col:'var(--mut)'});}
+ if(o.pl==='aussen'&&o.tr!=='none'&&o.aT>0){const x0=L.W+L.cs+o.aT-cx;B(x0,x0+2.4,0,2.3,-1.2,1.2,'trafo',1);labels.push({p:[x0+1.2,2.9,0],t:'Transformer',col:'var(--mut)'});}
+ const zA=L.D+L.cf+2-cz;lines.push({pts:[[0,zA],[0,zA+Math.max(5,L.W*0.5)]],col:'var(--acc)',dash:'',arrow:true});
+ labels.push({p:[0,0,zA+Math.max(5,L.W*0.5)+1.2],t:'Receptor '+f0(o.d)+' m',col:'var(--acc)'});
+ SC={boxes,lines,labels};
+ $('leg3d').textContent=`green: ${st==='hood'?'enclosure':st==='wall'?'barrier':'no measure'} · red: safety distance · grey: building/transformer`;
+ render3d();
+}
+const COL={unit:['#5b626b','#41474f','#353a40'],hood:['#DCEFE7','#cfe6dc','#bcdccd'],tube:['#b8c0c5','#9aa3a8','#879096'],wall:['#2a9a72','#0A7F58','#08664A'],bldg:['#e4e7ea','#cfd4d8','#bcc2c7'],trafo:['#a9b1b7','#8d969d','#7a838a']};
+function render3d(){
+ if(!S3||!SC)return;const W=S3.clientWidth,H=S3.clientHeight;if(!W)return;
+ const ct=Math.cos(V3.th),stt=Math.sin(V3.th),ce=Math.cos(V3.el),se=Math.sin(V3.el);
+ const P=(x,y,z)=>{const xr=x*ct-z*stt,zr=x*stt+z*ct;return [xr,-y*ce+zr*se,zr*ce+y*se];};
+ let pts=[];SC.boxes.forEach(b=>{for(const x of [b.x0,b.x1])for(const y of [b.y0,b.y1])for(const z of [b.z0,b.z1])pts.push(P(x,y,z));});SC.lines.forEach(l=>l.pts.forEach(q=>pts.push(P(q[0],0,q[1]))));
+ const minx=Math.min(...pts.map(p=>p[0])),maxx=Math.max(...pts.map(p=>p[0])),miny=Math.min(...pts.map(p=>p[1])),maxy=Math.max(...pts.map(p=>p[1]));
+ const k=Math.min((W-80)/(maxx-minx||1),(H-90)/(maxy-miny||1))*V3.zoom,ox=W/2-(minx+maxx)/2*k,oy=(H-30)/2-(miny+maxy)/2*k;
+ const S=p=>[ox+p[0]*k,oy+p[1]*k];
+ let g='';
+ // Boden-Linien
+ SC.lines.forEach(l=>{const q=l.pts.map(p=>S(P(p[0],0,p[1])));g+=`<polyline points="${q.map(p=>p.join(',')).join(' ')}" fill="none" stroke="${l.col}" stroke-width="${l.arrow?3:1.6}" ${l.dash?`stroke-dasharray="${l.dash}"`:''} ${l.arrow?'marker-end="url(#a3)"':''}/>`;});
+ // Flächen
+ const faces=[];
+ SC.boxes.forEach(b=>{const v=(x,y,z)=>[x,y,z];
+  const F=[[[b.x0,b.y1,b.z0],[b.x1,b.y1,b.z0],[b.x1,b.y1,b.z1],[b.x0,b.y1,b.z1],0],[[b.x0,b.y0,b.z1],[b.x1,b.y0,b.z1],[b.x1,b.y1,b.z1],[b.x0,b.y1,b.z1],1],[[b.x1,b.y0,b.z0],[b.x0,b.y0,b.z0],[b.x0,b.y1,b.z0],[b.x1,b.y1,b.z0],1],[[b.x1,b.y0,b.z1],[b.x1,b.y0,b.z0],[b.x1,b.y1,b.z0],[b.x1,b.y1,b.z1],2],[[b.x0,b.y0,b.z0],[b.x0,b.y0,b.z1],[b.x0,b.y1,b.z1],[b.x0,b.y1,b.z0],2]];
+  const nrm=[[0,1,0],[0,0,1],[0,0,-1],[1,0,0],[-1,0,0]];
+  const cd=P((b.x0+b.x1)/2,(b.y0+b.y1)/2,(b.z0+b.z1)/2)[2];
+  F.forEach((f,i)=>{const n=nrm[i];const nv=P(n[0],n[1],n[2]);if(nv[2]<=1e-6)return;
+   const q=f.slice(0,4).map(p=>S(P(p[0],p[1],p[2])));const dep=f.slice(0,4).reduce((a,p)=>a+P(p[0],p[1],p[2])[2],0)/4;
+   faces.push({q,shade:f[4],b,key:b.layer*1e4+cd*10+dep*0.01});});});
+ faces.sort((a,b)=>a.key-b.key);
+ faces.forEach(f=>{const c=COL[f.b.col][f.shade];g+=`<polygon points="${f.q.map(p=>p.map(v=>v.toFixed(1)).join(',')).join(' ')}" fill="${c}" fill-opacity="${f.b.op}" stroke="${f.b.stroke||'rgba(0,0,0,.25)'}" stroke-width="${f.b.stroke?1.6:0.6}" stroke-linejoin="round"/>`;});
+ SC.labels.forEach(l=>{const p=S(P(...l.p));g+=`<text x="${p[0]}" y="${p[1]}" text-anchor="middle" font-size="13" font-weight="700" fill="${l.col}">${esc(l.t)}</text>`;});
+ S3.innerHTML=`<defs><marker id="a3" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--acc)"/></marker></defs>`+g;
+}
+function size3d(){render3d();}
+
+if(document.documentElement.classList.contains('embed')){const post=()=>{try{parent.postMessage({type:'esilent-bess-height',h:document.documentElement.scrollHeight},'*');}catch(e){}};new ResizeObserver(post).observe(document.body);window.addEventListener('load',post);}
+fetch('data.json').then(r=>{if(!r.ok)throw new Error(r.status);return r.json();}).then(boot).catch(err=>{$('verdict').textContent='Data could not be loaded ('+err.message+').';});
+}
+
+</script>
+</body>
+</html>

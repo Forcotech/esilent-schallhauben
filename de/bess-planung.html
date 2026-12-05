@@ -17,7 +17,7 @@
 <link rel="manifest" href="../site.webmanifest">
 <meta name="theme-color" content="#0A7F58">
 <link rel="stylesheet" href="../assets/css/style.css">
-<style>.tool-frame{display:block;width:100%;height:2400px;border:0;background:transparent}.disc{border-left:4px solid var(--red);background:#fff;padding:14px 18px;border-radius:6px;font-size:15px;max-width:820px}</style>
+<style>.prev-grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}.prev .photo{border:1px solid var(--line);background:#fff}.paths{display:grid;gap:20px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}.path-main{border:2px solid var(--red);background:#F2FAF6}.path .btns{margin-top:auto}.tool-frame{display:block;width:100%;height:2400px;border:0;background:transparent}.disc{border-left:4px solid var(--red);background:#fff;padding:14px 18px;border-radius:6px;font-size:15px;max-width:820px}</style>
 </head>
 <body>
 <a class="skip" href="#main">Zum Inhalt springen</a>
@@ -28,13 +28,23 @@
 </div></header>
 <main id="main">
 <section class="page-hero"><div class="wrap"><nav class="crumbs" aria-label="Brotkrumen"><a href="index.html">Startseite</a><span aria-hidden="true">/</span><a href="bess.html">Batteriespeicher</a><span aria-hidden="true">/</span><span aria-current="page">BESS-Planung</span></nav><div class="stack" style="max-width:820px"><span class="eyebrow">BESS-Planung</span><h1 class="h1">Batteriespeicher richtig aufstellen</h1><p class="lead muted">Speicher wählen, Anordnung und Standort eingeben – das Tool zeigt Lageplan, Abstände, Brandschutz-Hinweise und die Schallprognose am nächsten Nachbarn für Ihr Land. Mit 3D-Skizze und passender eSilent-Schalllösung.</p>
-<p class="disc"><b>Planungshilfe:</b> Das Tool ersetzt kein Brandschutzkonzept, kein Schallgutachten und keine Genehmigungsplanung. Grundlage sind öffentlich zugängliche Regelwerke und Herstellerangaben (Stand 05.12.2026), ohne Gewähr. Herstellervorgaben und die Abstimmung mit Behörde und Feuerwehr bleiben maßgeblich.</p></div></div></section>
-<section class="section tight" style="padding-top:24px"><div class="wrap">
+<p class="disc"><b>Planungshilfe:</b> Das Tool ersetzt kein Brandschutzkonzept, kein Schallgutachten und keine Genehmigungsplanung. Grundlage sind öffentlich zugängliche Regelwerke und Herstellerangaben (Stand 05.12.2026), ohne Gewähr. Herstellervorgaben und die Abstimmung mit Behörde und Feuerwehr bleiben maßgeblich.</p><div class="btns"><a class="btn btn-primary btn-lg" href="#tool">Planung starten</a><a class="btn btn-ghost btn-lg" href="#so-gehts">So funktioniert’s</a></div></div></div></section>
+<section class="section tight" id="so-gehts"><div class="wrap">
+<div class="head"><span class="eyebrow">So funktioniert’s</span><h2 class="h2">In drei Schritten zur Aufstellplanung</h2></div>
+<ol class="steps"><li><strong>Speicher wählen</strong><p class="muted">Über 100 Modelle von Heimspeicher bis Container – oder eigene Maße und Schallwerte eingeben.</p></li><li><strong>Standort eingeben</strong><p class="muted">Land, Anordnung, verfügbare Abstände und Entfernung zum nächsten Nachbarn.</p></li><li><strong>Ergebnis prüfen</strong><p class="muted">Lageplan, 3D-Skizze, Prüfliste mit Quellen und die passende eSilent-Schalllösung.</p></li></ol>
+<h3 class="h3" style="margin:48px 0 16px">Vorschau</h3>
+<div class="prev-grid"><figure class="render prev"><img class="photo" src="../assets/img/foto/bess-planung-de-plan.webp" width="1254" height="870" alt="Vorschau Planungstool: Lageplan mit Abständen und Schutzzone" loading="lazy"><figcaption>Lageplan mit Abständen und Schutzzone</figcaption></figure><figure class="render prev"><img class="photo" src="../assets/img/foto/bess-planung-de-3d.webp" width="1254" height="870" alt="Vorschau Planungstool: 3D-Skizze, drehbar" loading="lazy"><figcaption>3D-Skizze, drehbar</figcaption></figure><figure class="render prev"><img class="photo" src="../assets/img/foto/bess-planung-de-schnitt.webp" width="1254" height="870" alt="Vorschau Planungstool: Schnitt der Schalllösung mit Pegeln" loading="lazy"><figcaption>Schnitt der Schalllösung mit Pegeln</figcaption></figure><figure class="render prev"><img class="photo" src="../assets/img/foto/bess-planung-de-check.webp" width="1254" height="870" alt="Vorschau Planungstool: Prüfliste mit Quellen und Verbindlichkeit" loading="lazy"><figcaption>Prüfliste mit Quellen und Verbindlichkeit</figcaption></figure></div>
+</div></section>
+<section class="section tight bg-2" id="tool" style="scroll-margin-top:80px"><div class="wrap">
+<div class="head" style="margin-bottom:20px"><span class="eyebrow">Planungstool</span><h2 class="h2">Jetzt planen</h2></div>
 <iframe class="tool-frame" id="toolFrame" src="../tools/bess-planung/index.html?embed=1" title="BESS-Aufstellplanung – Planungstool" loading="eager"></iframe>
-<noscript><p>Das Planungstool benötigt JavaScript. <a href="../tools/bess-planung/index.html">Tool direkt öffnen</a></p></noscript>
+<noscript><p>Das Planungstool benötigt JavaScript. Die Vorschau oben zeigt, wie es aussieht.</p></noscript>
 <p class="small muted" style="margin-top:12px"><a href="../tools/bess-planung/index.html" target="_blank" rel="noopener">Tool im eigenen Fenster öffnen</a></p>
 </div></section>
-<section class="cta-band"><div class="wrap"><div class="stack" style="flex:1 1 520px;min-width:0"><h2 class="h2" style="font-size:clamp(28px,3vw,36px)">Planung steht – jetzt die Schalllösung auslegen lassen?</h2><p class="lead">Senden Sie uns das Ergebnis aus dem Tool. Wir legen Haube oder Schallwand projektbezogen aus – das Angebot liegt in der Regel innerhalb weniger Stunden vor.</p></div><div class="btns"><a class="btn btn-white btn-lg" href="kontakt.html">Projektdaten senden</a><a class="btn btn-ghost on-dark btn-lg" href="https://forcotech.com/konfigurator/bess/">Zum BESS-Konfigurator</a></div></div></section>
+<section class="section tight"><div class="wrap"><div class="paths">
+<div class="card path"><span class="eyebrow">1</span><h2 class="h3">Noch in der Planung?</h2><p class="muted">Prüfen Sie Abstände, Brandschutz-Hinweise und Schall direkt im Tool – kostenlos und ohne Anmeldung.</p><div class="btns"><a class="btn btn-ghost" href="#tool">Zum Tool</a></div></div>
+<div class="card path path-main"><span class="eyebrow">2</span><h2 class="h3">Schon fertig geplant?</h2><p class="muted">Senden Sie uns das Ergebnis aus dem Tool oder Ihren Lageplan. Wir legen Haube oder Schallwand projektbezogen aus – das Angebot liegt in der Regel innerhalb weniger Stunden vor.</p><div class="btns"><a class="btn btn-primary btn-lg" href="kontakt.html">Projektdaten senden</a></div><a class="small" href="https://forcotech.com/konfigurator/bess/">oder Haube direkt im Konfigurator wählen</a></div>
+</div></div></section>
 </main>
 <footer class="site-footer"><div class="wrap">
 <div class="foot-grid">

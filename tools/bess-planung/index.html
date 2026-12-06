@@ -127,7 +127,7 @@ label input,label select{display:block;width:100%;margin-top:3px;height:44px;pad
       <label class="full chk"><input id="lsft" type="checkbox"> Großbrandnachweis liegt vor (UL 9540A Ed. 6 / NFPA 855:2026)</label>
       <label class="full chk"><input id="wall" type="checkbox"> Abstandsreduzierende Brandschutzwand geplant</label>
       <label class="full chk"><input id="lw" type="checkbox" checked> Löschwasserversorgung ausreichend</label>
-      <label class="full">Transformator in der Nähe<select id="tr"><option value="giess">Gießharz</option><option value="oel">Öl</option><option value="none">keiner</option></select></label>
+      <label class="full">Transformator in der Nähe – Bauart<select id="tr"><option value="giess">Trockentrafo (Gießharz)</option><option value="oel">Öltrafo</option><option value="none">kein Trafo</option></select></label>
     </div>
 
     <h3>Standort</h3>
@@ -282,7 +282,7 @@ function distRules(cc,tot,cls,o,dev){
    r.block=o.lsft?{v:0.9,id:'UK-002',verb:'X',txt:'mit Großbrandnachweis; Abstand laut Prüfbericht'}:(big?{v:5,id:'DE-008',verb:'P',txt:'zwischen Blöcken (≤4 Einheiten), Betreiberpraxis; BVES 5–10 m'}:{v:0,id:'',verb:'H',txt:'unter 100 kWh: Herstellervorgabe'});
    r.bldg=big?(o.wall?{v:0,id:'DE-003',verb:'E',txt:'Wand ≥0,5 m höher und seitlich überstehend'}:{v:5,id:'DE-001',verb:'E',txt:'BVES-Leitfaden: 5–10 m, Einzelfall'}):{v:3,id:'DE-005',verb:'V',txt:'Abstandsfläche 0,4 H, mind. 3 m'};
    r.plot={v:Math.max(3,0.4*(dev.H||2500)/1000),id:'DE-005',verb:'V',txt:'Abstandsfläche 0,4 H, mind. 3 m (LBO prüfen)'};
-   r.trafo=o.tr==='none'?null:{v:o.tr==='oel'?5:3,id:'DE-004',verb:'E',txt:o.tr==='oel'?'Öltransformator ca. 5 m':'Gießharztransformator ca. 3 m'};
+   r.trafo=o.tr==='none'?null:{v:o.tr==='oel'?5:3,id:'DE-004',verb:'E',txt:o.tr==='oel'?'Öltrafo ca. 5 m':'Trockentrafo (Gießharz) ca. 3 m'};
    break;
   case 'AT':
    if(!big){r.block={v:0,id:'AT-013',verb:'V',txt:'unter 100 kWh: Herstellervorgabe, OIB-RL 2'};r.bldg={v:0,id:'AT-013',verb:'V',txt:'Herstellervorgabe'};break;}

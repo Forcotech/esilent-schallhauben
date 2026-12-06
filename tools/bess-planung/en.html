@@ -127,7 +127,7 @@ label input,label select{display:block;width:100%;margin-top:3px;height:44px;pad
       <label class="full chk"><input id="lsft" type="checkbox"> Large-scale fire test available (UL 9540A Ed. 6 / NFPA 855:2026)</label>
       <label class="full chk"><input id="wall" type="checkbox"> Fire wall to reduce clearances planned</label>
       <label class="full chk"><input id="lw" type="checkbox" checked> Sufficient fire-water supply</label>
-      <label class="full">Transformer nearby<select id="tr"><option value="giess">Cast resin</option><option value="oel">Oil</option><option value="none">none</option></select></label>
+      <label class="full">Transformer nearby – type<select id="tr"><option value="giess">Dry-type (cast resin)</option><option value="oel">Oil-filled</option><option value="none">no transformer</option></select></label>
     </div>
 
     <h3>Site</h3>
@@ -282,7 +282,7 @@ function distRules(cc,tot,cls,o,dev){
    r.block=o.lsft?{v:0.9,id:'UK-002',verb:'X',txt:'with large-scale fire test; spacing per test report'}:(big?{v:5,id:'DE-008',verb:'P',txt:'between blocks (≤4 units), operator practice; BVES 5–10 m'}:{v:0,id:'',verb:'H',txt:'below 100 kWh: manufacturer specification'});
    r.bldg=big?(o.wall?{v:0,id:'DE-003',verb:'E',txt:'wall ≥0.5 m higher and projecting at the sides'}:{v:5,id:'DE-001',verb:'E',txt:'BVES guide: 5–10 m, case by case'}):{v:3,id:'DE-005',verb:'V',txt:'setback 0.4 H, min. 3 m'};
    r.plot={v:Math.max(3,0.4*(dev.H||2500)/1000),id:'DE-005',verb:'V',txt:'setback 0.4 H, min. 3 m (check state building code)'};
-   r.trafo=o.tr==='none'?null:{v:o.tr==='oel'?5:3,id:'DE-004',verb:'E',txt:o.tr==='oel'?'oil transformer approx. 5 m':'cast-resin transformer approx. 3 m'};
+   r.trafo=o.tr==='none'?null:{v:o.tr==='oel'?5:3,id:'DE-004',verb:'E',txt:o.tr==='oel'?'oil-filled transformer approx. 5 m':'dry-type (cast resin) transformer approx. 3 m'};
    break;
   case 'AT':
    if(!big){r.block={v:0,id:'AT-013',verb:'V',txt:'below 100 kWh: manufacturer specification, OIB-RL 2'};r.bldg={v:0,id:'AT-013',verb:'V',txt:'manufacturer specification'};break;}

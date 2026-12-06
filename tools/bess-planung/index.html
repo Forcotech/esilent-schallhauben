@@ -146,7 +146,7 @@ label input,label select{display:block;width:100%;margin-top:3px;height:44px;pad
     <h3>Standort</h3>
     <div class="row">
       <label class="full">Standortadresse<span class="addr"><input id="addr" type="text" autocomplete="off" placeholder="Straße Nr., PLZ Ort"><button class="btn sm" type="button" id="addrBtn">Suchen</button></span></label>
-      <p class="hint full" id="geoMsg">Die Adresse wird nur beim Klick auf „Suchen“ an OpenStreetMap (Nominatim) gesendet, die Gebäude kommen von der Overpass API (FOSSGIS). Wir speichern nichts.</p>
+      <p class="hint full" id="geoMsg">Die Adresse wird nur beim Klick auf „Suchen“ an OpenStreetMap (Nominatim) gesendet, die Gebäude kommen von der Overpass API (FOSSGIS, ersatzweise Private.coffee). Wir speichern nichts.</p>
       <label class="full chk"><input id="mapSync" type="checkbox" checked> Abstände aus der Karte übernehmen</label>
       <label class="full">Drehung der Anlage <span id="rotV">0°</span><input id="rot" type="range" min="0" max="359" step="1" value="0"></label>
       <label class="full">Land<select id="cc"></select></label>
@@ -842,6 +842,7 @@ function drawMap(){
  svg.innerHTML=h;GEO.hullScreen=F.hull.map(S);
  $('mapInfo').textContent=g.res?`Nächstes Wohngebäude ${f1(g.res.d)} m · Gebäude ${g.bld?f1(g.bld.d)+' m':'–'} · Anlage mit der Maus verschieben`:'Kein Wohngebäude im Umkreis gefunden · Anlage mit der Maus verschieben';
 }
+const OVERPASS=['https://overpass-api.de/api/interpreter','https://overpass.private.coffee/api/interpreter'];
 async function geoSearch(){
  const q=$('addr').value.trim();if(!q)return;const msg=$('geoMsg');msg.textContent='Suche Adresse …';
  try{
@@ -851,10 +852,12 @@ async function geoSearch(){
   const cc=(hit.address&&hit.address.country_code||'').toUpperCase();if(COUNTRIES[cc]&&$('cc').value!==cc){$('cc').value=cc;fillZones();$('rl').value=cc;rulesTable();}
   msg.textContent='Lade Nachbargebäude …';
   const Q=`[out:json][timeout:25];(way["building"](around:250,${GEO.lat},${GEO.lon});way["landuse"](around:250,${GEO.lat},${GEO.lon}););out tags geom;`;
-  const o=await fetch('https://overpass-api.de/api/interpreter',{method:'POST',body:'data='+encodeURIComponent(Q)});
-  if(!o.ok)throw new Error('Overpass '+o.status);const d=await o.json();
-  GEO.bld=[];GEO.lu=[];for(const el of d.elements||[]){if(!el.geometry||el.geometry.length<3)continue;const m=el.geometry.map(p=>toM(p.lat,p.lon));if(el.tags&&el.tags.building)GEO.bld.push({t:el.tags.building,m});else if(el.tags&&el.tags.landuse)GEO.lu.push({t:el.tags.landuse,m});}
-  GEO.ok=true;GEO.last=null;msg.textContent=`${hit.display_name} · ${GEO.bld.length} Gebäude geladen. Daten © OpenStreetMap-Mitwirkende (ODbL).`;
+  let d=null,fail=[];
+  for(const ep of OVERPASS){try{const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),20000);
+    const o=await fetch(ep,{method:'POST',body:'data='+encodeURIComponent(Q),signal:ac.signal});clearTimeout(tm);
+    if(!o.ok){fail.push(new URL(ep).host+' '+o.status);continue;}d=await o.json();break;}catch(e){fail.push(new URL(ep).host+' '+(e.name==='AbortError'?'Zeitüberschreitung':'nicht erreichbar'));}}
+  GEO.bld=[];GEO.lu=[];for(const el of (d&&d.elements)||[]){if(!el.geometry||el.geometry.length<3)continue;const m=el.geometry.map(p=>toM(p.lat,p.lon));if(el.tags&&el.tags.building)GEO.bld.push({t:el.tags.building,m});else if(el.tags&&el.tags.landuse)GEO.lu.push({t:el.tags.landuse,m});}
+  GEO.ok=true;GEO.last=null;msg.textContent=d?`${hit.display_name} · ${GEO.bld.length} Gebäude geladen. Daten © OpenStreetMap-Mitwirkende (ODbL).`:`${hit.display_name} · Gebäudedaten gerade nicht verfügbar (${fail.join(', ')}). Karte steht – Abstände bitte von Hand eingeben oder später erneut suchen.`;
   document.querySelector('[data-tab=p5]').click();run();
  }catch(err){msg.textContent='Kartendaten nicht erreichbar ('+err.message+'). Abstände bitte von Hand eingeben.';}
 }

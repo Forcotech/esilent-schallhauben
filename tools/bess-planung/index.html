@@ -87,6 +87,9 @@ label input,label select{display:block;width:100%;margin-top:3px;height:44px;pad
 .addr{display:flex;gap:6px;margin-top:3px}.addr input{margin-top:0!important}.addr .btn{height:44px}
 #p5{background:#e8ecef}#tiles{position:absolute;inset:0;overflow:hidden}#tiles img{position:absolute;width:256px;height:256px;max-width:none;user-select:none;pointer-events:none}
 #mapsvg{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}#mapsvg text{font-family:Inter,sans-serif;paint-order:stroke;stroke:#fff;stroke-width:4px}
+#nmap{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:.55}
+.nmctl{position:absolute;left:10px;top:10px;display:flex;gap:2px;align-items:center;background:var(--pan);border:1px solid var(--line);border-radius:8px;padding:3px}.nmctl span{font-size:13px;font-weight:600;padding:0 8px;color:var(--mut)}.nmctl button{height:34px;padding:0 10px;border:0;background:transparent;border-radius:6px;font-size:14px;font-weight:600;cursor:pointer}.nmctl button[aria-pressed=true]{background:var(--dark);color:#fff}
+.nmleg{position:absolute;left:10px;top:56px;background:var(--pan);border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-size:12px;display:grid;gap:2px}.nmleg i{display:inline-block;width:14px;height:10px;margin-right:6px;vertical-align:-1px;border-radius:2px}
 .mapctl{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:4px}.mapctl button{width:40px;height:40px;border:1px solid var(--line);background:var(--pan);border-radius:6px;font-size:20px;font-weight:700;cursor:pointer}
 .cap a{pointer-events:auto}
 #geoRes h3{font-size:16px;margin-bottom:8px}#geoRes table{font-size:14px}
@@ -185,7 +188,7 @@ label input,label select{display:block;width:100%;margin-top:3px;height:44px;pad
       <div class="pane" id="p3"><div class="ctl3d"><button type="button" data-v="iso">Isometrie</button><button type="button" data-v="front">Vorne</button><button type="button" data-v="top">Oben</button><button type="button" data-v="io">Vom Immissionsort</button></div><div class="cap"><span>Ziehen zum Drehen · Mausrad zum Zoomen</span><span id="leg3d"></span></div></div>
       <div class="pane" id="p2"><svg id="sect" role="img" aria-label="Schnitt der Schalllösung"></svg></div>
       <div class="pane" id="p4"><div class="rend" id="rend"></div></div>
-      <div class="pane" id="p5"><div id="tiles"></div><svg id="mapsvg" role="img" aria-label="Standortkarte mit Anlage und Nachbargebäuden"></svg><div class="mapctl"><button type="button" data-z="1" aria-label="Hineinzoomen">+</button><button type="button" data-z="-1" aria-label="Herauszoomen">−</button></div><div class="cap"><span id="mapInfo">Adresse eingeben und „Suchen“ klicken. Anlage mit der Maus verschieben.</span><span>© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>-Mitwirkende</span></div></div>
+      <div class="pane" id="p5"><div id="tiles"></div><canvas id="nmap"></canvas><svg id="mapsvg" role="img" aria-label="Standortkarte mit Anlage und Nachbargebäuden"></svg><div class="nmctl" role="group" aria-label="Lärmkarte"><span>Lärmkarte</span><button type="button" data-nm="off">Aus</button><button type="button" data-nm="pre">Vorher</button><button type="button" data-nm="post" aria-pressed="true">Nachher</button></div><div class="nmleg" id="nmleg" hidden></div><div class="mapctl"><button type="button" data-z="1" aria-label="Hineinzoomen">+</button><button type="button" data-z="-1" aria-label="Herauszoomen">−</button></div><div class="cap"><span id="mapInfo">Adresse eingeben und „Suchen“ klicken. Anlage mit der Maus verschieben.</span><span>© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>-Mitwirkende</span></div></div>
     </div>
     <div class="verdict" id="verdict">Lade Daten …</div>
     <div id="sheetBox" hidden></div>
@@ -743,20 +746,29 @@ function build3d(){
    for(let i=0;i<nx;i++)for(let j=0;j<nz;j++){const tx=x0+0.25+(x1-x0-0.5)*i/(nx-1),tz=z0+0.25+(z1-z0-0.5)*j/(nz-1);B(tx-0.06,tx+0.06,h,h+0.3,tz-0.06,tz+0.06,'tube',3);}});
   labels.push({p:[L.W/2-cx,Hm+1.4,-cz],t:'Schallhaube mit HSA3-Röhren',col:'var(--acc)'});}
  if(st==='wall'){const zf=L.D+L.mb+0.4-cz,h=Hm+1;B(-L.cs-0.5-cx,L.W+L.cs+0.5-cx,0,h,zf,zf+0.15,'wall',1);labels.push({p:[L.W/2-cx,h+0.4,zf],t:'Schallwand h ≈ '+f1(h)+' m',col:'var(--acc)'});}
- if(o.pl==='aussen'&&o.aB>0){const x1=-(L.cs+o.aB)-cx;B(x1-10,x1,0,6.5,-cz-3,-cz+Math.max(8,L.D+3),'bldg',1);labels.push({p:[x1-5,7,-cz],t:'Gebäude ('+f1(o.aB)+' m)',col:'var(--mut)'});}
+ const prisms=[];
+ if(GEO.ok&&GEO.bld.length&&o.pl==='aussen'){const a=GEO.rot*Math.PI/180,c=Math.cos(a),s2=Math.sin(a),[ox,oy]=GEO.off;
+  const g=GEO.last||geoDist(L),rmax=Math.min(150,Math.max(40,(g.res?g.res.d:40)+20));const N3=last.N;
+  const toS=m=>{const dx=m[0]-ox,dy=m[1]-oy;const x=dx*c-dy*s2,y=dx*s2+dy*c;return [x+L.W/2-cx,-y+L.D/2-cz];};
+  for(const e of g.list){if(e.d>rmax)continue;const b=GEO.bld.find(q=>q.m===e.m);const pts=e.m.slice(0,e.m.length>1&&e.m[0][0]===e.m[e.m.length-1][0]&&e.m[0][1]===e.m[e.m.length-1][1]?-1:undefined).map(toS);
+   let col='bldg';if(e.res){const lv=N3.Lw-(20*Math.log10(Math.max(1,e.d))+8+0.0019*e.d)+o.refl-N3.meas+N3.K;col=lv<=N3.target?'resok':lv<=N3.lim?'resmid':'resbad';}
+   prisms.push({pts,h:b?b.h:6,col});}
+  if(g.res){const t=toS(g.res.cen);labels.push({p:[t[0],(GEO.bld.find(q=>q.m===g.res.m)||{h:8}).h+1.5,t[1]],t:'Immissionsort '+f1(g.res.d)+' m',col:'var(--ink)'});}
+ }
+ if(o.pl==='aussen'&&o.aB>0&&!prisms.length){const x1=-(L.cs+o.aB)-cx;B(x1-10,x1,0,6.5,-cz-3,-cz+Math.max(8,L.D+3),'bldg',1);labels.push({p:[x1-5,7,-cz],t:'Gebäude ('+f1(o.aB)+' m)',col:'var(--mut)'});}
  if(o.pl==='aussen'&&o.tr!=='none'&&o.aT>0){const x0=L.W+L.cs+o.aT-cx;B(x0,x0+2.4,0,2.3,-1.2,1.2,'trafo',1);labels.push({p:[x0+1.2,2.9,0],t:'Trafo',col:'var(--mut)'});}
- const zA=L.D+L.mb+2-cz;lines.push({pts:[[0,zA],[0,zA+Math.max(5,L.W*0.5)]],col:'var(--acc)',dash:'',arrow:true});
- labels.push({p:[0,0,zA+Math.max(5,L.W*0.5)+1.2],t:'Immissionsort '+f0(o.d)+' m',col:'var(--acc)'});
- SC={boxes,lines,labels};
- $('leg3d').textContent=`grün: ${st==='hood'?'Schallhaube':st==='wall'?'Schallwand':'keine Maßnahme'} · rot: Schutzabstand · grau: Gebäude/Trafo`;
+ if(!prisms.length){const zA=L.D+L.mb+2-cz;lines.push({pts:[[0,zA],[0,zA+Math.max(5,L.W*0.5)]],col:'var(--acc)',dash:'',arrow:true});
+ labels.push({p:[0,0,zA+Math.max(5,L.W*0.5)+1.2],t:'Immissionsort '+f0(o.d)+' m',col:'var(--acc)'});}
+ SC={boxes,lines,labels,prisms};
+ $('leg3d').textContent=`grün: ${st==='hood'?'Schallhaube':st==='wall'?'Schallwand':'keine Maßnahme'} · rot gestrichelt: Schutzabstand`+(prisms.length?' · Nachbargebäude aus OSM, Wohnhäuser nach Pegel eingefärbt':' · grau: Gebäude/Trafo');
  render3d();
 }
-const COL={unit:['#5b626b','#41474f','#353a40'],hood:['#DCEFE7','#cfe6dc','#bcdccd'],tube:['#b8c0c5','#9aa3a8','#879096'],wall:['#2a9a72','#0A7F58','#08664A'],bldg:['#e4e7ea','#cfd4d8','#bcc2c7'],trafo:['#a9b1b7','#8d969d','#7a838a']};
+const COL={resok:['#cfe9dc','#a9d6bf','#93c8ad'],resmid:['#f6e2b8','#ecc98a','#e0b86f'],resbad:['#f3c6c2','#e69a93','#d9837b'],unit:['#5b626b','#41474f','#353a40'],hood:['#DCEFE7','#cfe6dc','#bcdccd'],tube:['#b8c0c5','#9aa3a8','#879096'],wall:['#2a9a72','#0A7F58','#08664A'],bldg:['#e4e7ea','#cfd4d8','#bcc2c7'],trafo:['#a9b1b7','#8d969d','#7a838a']};
 function render3d(){
  if(!S3||!SC)return;const W=S3.clientWidth,H=S3.clientHeight;if(!W)return;
  const ct=Math.cos(V3.th),stt=Math.sin(V3.th),ce=Math.cos(V3.el),se=Math.sin(V3.el);
  const P=(x,y,z)=>{const xr=x*ct-z*stt,zr=x*stt+z*ct;return [xr,-y*ce+zr*se,zr*ce+y*se];};
- let pts=[];SC.boxes.forEach(b=>{for(const x of [b.x0,b.x1])for(const y of [b.y0,b.y1])for(const z of [b.z0,b.z1])pts.push(P(x,y,z));});SC.lines.forEach(l=>l.pts.forEach(q=>pts.push(P(q[0],0,q[1]))));
+ let pts=[];SC.boxes.forEach(b=>{for(const x of [b.x0,b.x1])for(const y of [b.y0,b.y1])for(const z of [b.z0,b.z1])pts.push(P(x,y,z));});SC.lines.forEach(l=>l.pts.forEach(q=>pts.push(P(q[0],0,q[1]))));(SC.prisms||[]).forEach(pr=>pr.pts.forEach(q=>{pts.push(P(q[0],0,q[1]));pts.push(P(q[0],pr.h,q[1]));}));
  const minx=Math.min(...pts.map(p=>p[0])),maxx=Math.max(...pts.map(p=>p[0])),miny=Math.min(...pts.map(p=>p[1])),maxy=Math.max(...pts.map(p=>p[1]));
  const k=Math.min((W-80)/(maxx-minx||1),(H-90)/(maxy-miny||1))*V3.zoom,ox=W/2-(minx+maxx)/2*k,oy=(H-30)/2-(miny+maxy)/2*k;
  const S=p=>[ox+p[0]*k,oy+p[1]*k];
@@ -772,6 +784,11 @@ function render3d(){
   F.forEach((f,i)=>{const n=nrm[i];const nv=P(n[0],n[1],n[2]);if(nv[2]<=1e-6)return;
    const q=f.slice(0,4).map(p=>S(P(p[0],p[1],p[2])));const dep=f.slice(0,4).reduce((a,p)=>a+P(p[0],p[1],p[2])[2],0)/4;
    faces.push({q,shade:f[4],b,key:b.layer*1e4+cd*10+dep*0.01});});});
+ (SC.prisms||[]).forEach(pr=>{const pt=pr.pts,n=pt.length;if(n<3)return;let ar=0;for(let i=0;i<n;i++){const a=pt[i],b=pt[(i+1)%n];ar+=a[0]*b[1]-b[0]*a[1];}const sg=ar>0?1:-1;
+  const cxp=pt.reduce((a,q)=>a+q[0],0)/n,czp=pt.reduce((a,q)=>a+q[1],0)/n,cd=P(cxp,pr.h/2,czp)[2],bb={col:pr.col,op:1,layer:1};
+  const top=pt.map(q=>S(P(q[0],pr.h,q[1])));if(P(0,1,0)[2]>1e-6)faces.push({q:top,shade:0,b:bb,key:1e4+cd*10+0.02});
+  for(let i=0;i<n;i++){const a=pt[i],b=pt[(i+1)%n],dx=b[0]-a[0],dz=b[1]-a[1];const nv=P(-sg*dz,0,sg*dx);if(nv[2]<=1e-6)continue;
+   const q=[S(P(a[0],0,a[1])),S(P(b[0],0,b[1])),S(P(b[0],pr.h,b[1])),S(P(a[0],pr.h,a[1]))];faces.push({q,shade:Math.abs(dx)>Math.abs(dz)?1:2,b:bb,key:1e4+cd*10});}});
  faces.sort((a,b)=>a.key-b.key);
  faces.forEach(f=>{const c=COL[f.b.col][f.shade];g+=`<polygon points="${f.q.map(p=>p.map(v=>v.toFixed(1)).join(',')).join(' ')}" fill="${c}" fill-opacity="${f.b.op}" stroke="${f.b.stroke||'rgba(0,0,0,.25)'}" stroke-width="${f.b.stroke?1.6:0.6}" stroke-linejoin="round"/>`;});
  SC.labels.forEach(l=>{const p=S(P(...l.p));g+=`<text x="${p[0]}" y="${p[1]}" text-anchor="middle" font-size="13" font-weight="700" fill="${l.col}">${esc(l.t)}</text>`;});
@@ -840,6 +857,7 @@ function drawMap(){
  if(g.res){const a=S(cen),b=S(g.res.cen);h+=`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="#1D2024" stroke-width="1.5" stroke-dasharray="4 3"/><text x="${(a[0]+b[0])/2}" y="${(a[1]+b[1])/2-6}" text-anchor="middle" font-size="14" font-weight="800" fill="#1D2024">${f1(g.res.d)} m</text>`;}
  const pin=S([0,0]);h+=`<circle cx="${pin[0]}" cy="${pin[1]}" r="5" fill="#C9302C" stroke="#fff" stroke-width="2"/>`;
  svg.innerHTML=h;GEO.hullScreen=F.hull.map(S);
+ drawNoise(W,H,S,F,L,N,mpp);
  $('mapInfo').textContent=g.res?`Nächstes Wohngebäude ${f1(g.res.d)} m · Gebäude ${g.bld?f1(g.bld.d)+' m':'–'} · Anlage mit der Maus verschieben`:'Kein Wohngebäude im Umkreis gefunden · Anlage mit der Maus verschieben';
 }
 const OVERPASS=['https://overpass-api.de/api/interpreter','https://overpass.private.coffee/api/interpreter'];
@@ -856,7 +874,7 @@ async function geoSearch(){
   for(const ep of OVERPASS){try{const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),20000);
     const o=await fetch(ep,{method:'POST',body:'data='+encodeURIComponent(Q),signal:ac.signal});clearTimeout(tm);
     if(!o.ok){fail.push(new URL(ep).host+' '+o.status);continue;}d=await o.json();break;}catch(e){fail.push(new URL(ep).host+' '+(e.name==='AbortError'?'Zeitüberschreitung':'nicht erreichbar'));}}
-  GEO.bld=[];GEO.lu=[];for(const el of (d&&d.elements)||[]){if(!el.geometry||el.geometry.length<3)continue;const m=el.geometry.map(p=>toM(p.lat,p.lon));if(el.tags&&el.tags.building)GEO.bld.push({t:el.tags.building,m});else if(el.tags&&el.tags.landuse)GEO.lu.push({t:el.tags.landuse,m});}
+  GEO.bld=[];GEO.lu=[];for(const el of (d&&d.elements)||[]){if(!el.geometry||el.geometry.length<3)continue;const m=el.geometry.map(p=>toM(p.lat,p.lon));if(el.tags&&el.tags.building){const tg=el.tags,lv=parseFloat(tg['building:levels']);GEO.bld.push({t:tg.building,m,h:parseFloat(tg.height)||(lv?lv*3+1:(RES.has(tg.building)||tg.building==='yes'?8:6)),hq:tg.height||lv?'OSM':'Annahme'});}else if(el.tags&&el.tags.landuse)GEO.lu.push({t:el.tags.landuse,m});}
   GEO.ok=true;GEO.last=null;msg.textContent=d?`${hit.display_name} · ${GEO.bld.length} Gebäude geladen. Daten © OpenStreetMap-Mitwirkende (ODbL).`:`${hit.display_name} · Gebäudedaten gerade nicht verfügbar (${fail.join(', ')}). Karte steht – Abstände bitte von Hand eingeben oder später erneut suchen.`;
   document.querySelector('[data-tab=p5]').click();run();
  }catch(err){msg.textContent='Kartendaten nicht erreichbar ('+err.message+'). Abstände bitte von Hand eingeben.';}
@@ -874,6 +892,27 @@ $('rot').addEventListener('input',()=>{GEO.rot=+$('rot').value;$('rotV').textCon
  document.querySelector('.mapctl').addEventListener('click',e=>{const b=e.target.closest('[data-z]');if(!b||!GEO.ok)return;GEO.z=Math.max(15,Math.min(19,GEO.z+(+b.dataset.z)));drawMap();});
  $('geoRes').addEventListener('click',e=>{const b=e.target.closest('#zoneSug');if(!b)return;$('zone').value=b.dataset.z;run();});
 }
+
+GEO.nm='post';
+const NMB=[[35,'#2e8b57'],[40,'#9acd32'],[45,'#ffd23f'],[50,'#ff9f1c'],[55,'#e4572e'],[999,'#9b1d20']];
+function drawNoise(W,H,S,F,L,N,mpp){
+ const cv=$('nmap'),leg=$('nmleg'),dpr=1;if(GEO.nm==='off'||!GEO.ok){cv.width=1;cv.height=1;leg.hidden=true;return;}
+ cv.width=W;cv.height=H;const c=cv.getContext('2d');c.clearRect(0,0,W,H);
+ const o=last.o,post=GEO.nm==='post',meas=post?N.meas:0,wall=post&&(o.ms==='wall'||(o.ms==='hood'&&last.dev.k==='Utility'));
+ const n=L.pos.length,lwU=last.dev.lw,K=N.K,refl=o.refl;
+ let src=F.units.map(u=>S(u.reduce((a,p)=>[a[0]+p[0]/4,a[1]+p[1]/4],[0,0])));let lwS=lwU;
+ if(src.length>60){const cx=src.reduce((a,p)=>a+p[0],0)/src.length,cy=src.reduce((a,p)=>a+p[1],0)/src.length;src=[[cx,cy]];lwS=lwU+10*Math.log10(n);}
+ // Schallwand: Schattenseite = Vorderseite der Anlage (Plan +y)
+ const fr=F.T(L.W/2,L.D+1),bk=F.T(L.W/2,-1),fs=S(fr),bs=S(bk),nx=fs[0]-bs[0],ny=fs[1]-bs[1],nl=Math.hypot(nx,ny)||1,cen=[(fs[0]+bs[0])/2,(fs[1]+bs[1])/2];
+ const step=6;
+ for(let y=0;y<H;y+=step)for(let x=0;x<W;x+=step){
+  let e=0;for(const p of src){const d=Math.max(1,Math.hypot(x-p[0],y-p[1])*mpp);e+=10**((lwS-(20*Math.log10(d)+8+0.0019*d))/10);}
+  let Lr=10*Math.log10(e)+refl+K;
+  if(post){if(wall){const side=((x-cen[0])*nx+(y-cen[1])*ny)/nl;Lr-=side>0?meas:0;}else Lr-=meas;}
+  if(Lr<NMB[0][0]-5)continue;const b=NMB.find(q=>Lr<q[0]);c.fillStyle=b[1];c.fillRect(x,y,step,step);}
+ leg.hidden=false;leg.innerHTML=`<b>Pegel nachts dB(A) · ${post?'nachher':'vorher'}</b>`+NMB.map((q,i)=>`<span><i style="background:${q[1]}"></i>${i===0?'30–35':i===NMB.length-1?'> 55':NMB[i-1][0]+'–'+q[0]}</span>`).join('')+`<span style="color:var(--mut)">Freifeld, ohne Abschirmung durch Gebäude${wall?'; Wand wirkt zur Vorderseite':''}</span>`;
+}
+document.querySelector('.nmctl').addEventListener('click',e=>{const b=e.target.closest('[data-nm]');if(!b)return;GEO.nm=b.dataset.nm;document.querySelectorAll('.nmctl button').forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false'));drawMap();});
 
 fetch('data.json').then(r=>{if(!r.ok)throw new Error(r.status);return r.json();}).then(boot).catch(err=>{$('verdict').textContent='Daten konnten nicht geladen werden ('+err.message+').';});
 }

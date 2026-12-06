@@ -11,13 +11,17 @@
 <title>eSilent – Schallschutz für Energieanlagen</title>
 <link rel="alternate" hreflang="de" href="https://esilent-schallhauben.com/de/index.html">
 <link rel="alternate" hreflang="en" href="https://esilent-schallhauben.com/en/index.html">
+<link rel="alternate" hreflang="fr" href="https://esilent-schallhauben.com/fr/index.html">
+<link rel="alternate" hreflang="it" href="https://esilent-schallhauben.com/it/index.html">
+<link rel="alternate" hreflang="es" href="https://esilent-schallhauben.com/es/index.html">
 <link rel="alternate" hreflang="x-default" href="https://esilent-schallhauben.com/de/index.html">
 <meta http-equiv="refresh" content="0; url=de/index.html">
 <script>
-  try { if ((navigator.language || '').toLowerCase().indexOf('de') !== 0) { location.replace('en/index.html'); } } catch (e) {}
+  try { var l = (navigator.language || '').toLowerCase().slice(0, 2);
+    if (l !== 'de') { location.replace((['en', 'fr', 'it', 'es'].indexOf(l) >= 0 ? l : 'en') + '/index.html'); } } catch (e) {}
 </script>
 </head>
 <body>
-<p><a href="de/index.html">Deutsch</a> · <a href="en/index.html">English</a></p>
+<p><a href="de/index.html">Deutsch</a> · <a href="en/index.html">English</a> · <a href="fr/index.html">Français</a> · <a href="it/index.html">Italiano</a> · <a href="es/index.html">Español</a></p>
 </body>
 </html>

@@ -84,6 +84,12 @@ label input,label select{display:block;width:100%;margin-top:3px;height:44px;pad
 .ctl3d{position:absolute;right:10px;top:10px;display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
 .ctl3d button{height:36px;padding:0 10px;border:1px solid var(--line);background:var(--pan);border-radius:6px;font-size:14px;font-weight:600;cursor:pointer}
 #p3 svg{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}#p3 svg text{font-family:Inter,sans-serif;paint-order:stroke;stroke:var(--pan);stroke-width:4px}
+.addr{display:flex;gap:6px;margin-top:3px}.addr input{margin-top:0!important}.addr .btn{height:44px}
+#p5{background:#e8ecef}#tiles{position:absolute;inset:0;overflow:hidden}#tiles img{position:absolute;width:256px;height:256px;max-width:none;user-select:none;pointer-events:none}
+#mapsvg{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}#mapsvg text{font-family:Inter,sans-serif;paint-order:stroke;stroke:#fff;stroke-width:4px}
+.mapctl{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:4px}.mapctl button{width:40px;height:40px;border:1px solid var(--line);background:var(--pan);border-radius:6px;font-size:20px;font-weight:700;cursor:pointer}
+.cap a{pointer-events:auto}
+#geoRes h3{font-size:16px;margin-bottom:8px}#geoRes table{font-size:14px}
 .rend{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:0;height:100%}
 .rend figure{margin:0;position:relative;overflow:hidden}
 .rend img{width:100%;height:100%;object-fit:cover;display:block}
@@ -139,6 +145,10 @@ label input,label select{display:block;width:100%;margin-top:3px;height:44px;pad
 
     <h3>Site</h3>
     <div class="row">
+      <label class="full">Site address<span class="addr"><input id="addr" type="text" autocomplete="off" placeholder="Street no., postcode city"><button class="btn sm" type="button" id="addrBtn">Search</button></span></label>
+      <p class="hint full" id="geoMsg">The address is only sent to OpenStreetMap (Nominatim) when you click “Search”; buildings come from the Overpass API (FOSSGIS). We store nothing.</p>
+      <label class="full chk"><input id="mapSync" type="checkbox" checked> Take distances from the map</label>
+      <label class="full">Rotation of the installation <span id="rotV">0°</span><input id="rot" type="range" min="0" max="359" step="1" value="0"></label>
       <label class="full">Country<select id="cc"></select></label>
       <label>Available to building m<input id="aB" type="number" step="0.1" value="8"></label>
       <label>Available to boundary m<input id="aP" type="number" step="0.1" value="4"></label>
@@ -167,6 +177,7 @@ label input,label select{display:block;width:100%;margin-top:3px;height:44px;pad
       <button type="button" role="tab" aria-selected="true" data-tab="p1">Site plan</button>
       <button type="button" role="tab" aria-selected="false" data-tab="p3">3D sketch</button>
       <button type="button" role="tab" aria-selected="false" data-tab="p2">Noise solution</button>
+      <button type="button" role="tab" aria-selected="false" data-tab="p5">Site map</button>
       <button type="button" role="tab" aria-selected="false" data-tab="p4">Renderings</button>
     </div>
     <div class="view">
@@ -174,9 +185,11 @@ label input,label select{display:block;width:100%;margin-top:3px;height:44px;pad
       <div class="pane" id="p3"><div class="ctl3d"><button type="button" data-v="iso">Isometric</button><button type="button" data-v="front">Front</button><button type="button" data-v="top">Top</button><button type="button" data-v="io">From receptor</button></div><div class="cap"><span>Drag to rotate · scroll to zoom</span><span id="leg3d"></span></div></div>
       <div class="pane" id="p2"><svg id="sect" role="img" aria-label="Section of the noise solution"></svg></div>
       <div class="pane" id="p4"><div class="rend" id="rend"></div></div>
+      <div class="pane" id="p5"><div id="tiles"></div><svg id="mapsvg" role="img" aria-label="Site map with installation and neighbouring buildings"></svg><div class="mapctl"><button type="button" data-z="1" aria-label="Zoom in">+</button><button type="button" data-z="-1" aria-label="Zoom out">−</button></div><div class="cap"><span id="mapInfo">Enter an address and click “Search”. Drag the installation with the mouse.</span><span>© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors</span></div></div>
     </div>
     <div class="verdict" id="verdict">Loading data …</div>
     <div id="sheetBox" hidden></div>
+    <div id="geoRes" class="panel" hidden></div>
     <div class="kpis" id="kpis"></div>
   </div>
 </div></main>
@@ -402,7 +415,9 @@ function run(){
  const o=opts(),dev=devNow();
  const tot=(dev.kwh||0)*o.n,cls=tot<20?'Heim':tot<=1000?'Gewerbe':'Utility';
  const dr=o.pl==='aussen'?distRules(o.cc,tot,cls,o,dev):{};
- const L=layout(dev,o,dr),N=noise(dev,o);
+ const L=layout(dev,o,dr);
+ if(GEO.ok&&$('mapSync').checked&&o.pl==='aussen'){const g=geoDist(L);GEO.last=g;if(g.res){o.d=Math.max(1,Math.round(g.res.d));$('d').value=o.d;}if(g.bld){o.aB=Math.round(g.bld.d*10)/10;$('aB').value=o.aB;}}
+ const N=noise(dev,o);
  const rows=[];let worst=0;
  const add=(p,req,plan,st,src,txt)=>{rows.push({p,req,plan,st,src,txt});worst=Math.max(worst,{ok:0,info:0,mid:1,bad:2}[st]);};
  add('Liability','planning aid, not a proof','—','info','', 'fixed');
@@ -490,7 +505,7 @@ function draw(dev,o,L,dr,N){last={dev,o,L,dr,N};const s=$('plan'),W=s.clientWidt
  g+=`<text x="${W-14}" y="${H-14}" text-anchor="end" font-size="14" fill="var(--mut)">Immissionsort ${f0(o.d)} m →</text>`;
  if(W>=620)g+=`<text x="14" y="${H-14}" font-size="13" fill="var(--mut)">Plan view · grey: service/escape path · arcs: door swing · dashed: manufacturer clearance</text>`;
  s.innerHTML=g;}
-const ro=new ResizeObserver(()=>{if(!last)return;draw(last.dev,last.o,last.L,last.dr,last.N);if(curTab==='p2')drawSection(last.dev,last.o,last.L,last.N);if(curTab==='p3')render3d();});ro.observe(document.querySelector('.view'));
+const ro=new ResizeObserver(()=>{if(!last)return;draw(last.dev,last.o,last.L,last.dr,last.N);if(curTab==='p2')drawSection(last.dev,last.o,last.L,last.N);if(curTab==='p3')render3d();if(curTab==='p5')drawMap();});ro.observe(document.querySelector('.view'));
 
 function exportAll(dev,o,L,dr,N,rows,tot,cls,BUD){
  const t=[`BESS site planning (prototype) – planning aid, does not replace fire-safety concept/noise assessment`,`Land: ${COUNTRIES[o.cc]} · Aufstellung: ${o.pl==='aussen'?'outdoor':'indoor'}`,`Unit: ${o.n} × ${dev.h} ${dev.m} (${f0(dev.kwh)} kWh) = ${f0(tot)} kWh (${cls})`,`Field: ${f1(L.W)} × ${f1(L.D)} m, ${L.rowsUsed} row(s), blocks of ${o.bs}, block spacing ${f1(L.bg)} m`,`Night noise: Lr ${f1(N.Lr)} dB(A), target ${f1(N.target)} dB(A) (${N.z[0]}, limit ${N.lim})`,'',...rows.map(r=>`- ${r.p}: ${r.req} | ${r.plan} | ${r.txt}`)];
@@ -630,6 +645,8 @@ document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.cl
  if(last)drawViews(last.dev,last.o,last.L,last.dr,last.N);});
 
 function drawViews(dev,o,L,dr,N){
+ if(curTab==='p5')drawMap();
+ if(GEO.ok)geoTable();
  if(curTab==='p2')drawSection(dev,o,L,N);
  if(curTab==='p4')drawRend(dev,o);
  dirty3d=true;if(curTab==='p3'){init3d();build3d();}
@@ -764,6 +781,98 @@ function render3d(){
 function size3d(){render3d();}
 
 if(document.documentElement.classList.contains('embed')){const post=()=>{try{parent.postMessage({type:'esilent-bess-height',h:document.documentElement.scrollHeight},'*');}catch(e){}};new ResizeObserver(post).observe(document.body);window.addEventListener('load',post);}
+// ---------- Standortkarte (OpenStreetMap) ----------
+const GEO={ok:false,lat:0,lon:0,z:18,cx:0,cy:0,off:[0,0],rot:0,bld:[],lu:[],last:null};
+const TS=256,wx=(lon,z)=>(lon+180)/360*TS*2**z,wy=(lat,z)=>{const r=lat*Math.PI/180;return (1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*TS*2**z;};
+const lonX=(x,z)=>x/(TS*2**z)*360-180,latY=(y,z)=>{const n=Math.PI-2*Math.PI*y/(TS*2**z);return 180/Math.PI*Math.atan(0.5*(Math.exp(n)-Math.exp(-n)));};
+const mLat=()=>110574,mLon=()=>111320*Math.cos(GEO.lat*Math.PI/180);
+const toM=(lat,lon)=>[(lon-GEO.lon)*mLon(),(lat-GEO.lat)*mLat()];
+const toLL=(mx,my)=>[GEO.lat+my/mLat(),GEO.lon+mx/mLon()];
+const RES=new Set(['house','residential','apartments','detached','semidetached_house','terrace','bungalow','dormitory','farm','static_caravan','hotel','hospital','school','kindergarten','nursing_home']);
+const MINOR=new Set(['garage','garages','shed','carport','roof','hut','container','kiosk','transformer_tower','service','toilets','greenhouse','bunker']);
+function fieldPolys(L){ // Einheiten + Hülle in Metern (Ost, Nord), gedreht und verschoben
+ const a=GEO.rot*Math.PI/180,c=Math.cos(a),s=Math.sin(a),[ox,oy]=GEO.off;
+ const T=(px,py)=>{const x=px-L.W/2,y=-(py-L.D/2);return [ox+x*c+y*s,oy-x*s+y*c];};
+ const rect=(x0,y0,x1,y1)=>[T(x0,y0),T(x1,y0),T(x1,y1),T(x0,y1)];
+ return {units:L.pos.map(p=>rect(p.x,p.y,p.x+L.w,p.y+L.dp)),hull:rect(0,0,L.W,L.D),env:rect(-L.cs,-L.mt,L.W+L.cs,L.D+L.mb),T,rect};
+}
+const segD=(p,a,b)=>{const dx=b[0]-a[0],dy=b[1]-a[1],l=dx*dx+dy*dy;let t=l?((p[0]-a[0])*dx+(p[1]-a[1])*dy)/l:0;t=Math.max(0,Math.min(1,t));return Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dy);};
+const inPoly=(p,P)=>{let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const a=P[i],b=P[j];if((a[1]>p[1])!==(b[1]>p[1])&&p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0])c=!c;}return c;};
+function polyDist(A,B){if(A.some(p=>inPoly(p,B))||B.some(p=>inPoly(p,A)))return 0;let m=1e9;for(const P of [[A,B],[B,A]]){const [X,Y]=P;for(const p of X)for(let i=0;i<Y.length;i++)m=Math.min(m,segD(p,Y[i],Y[(i+1)%Y.length]));}return m;}
+function luAt(p){let best=null;for(const u of GEO.lu)if(inPoly(p,u.m)){best=u;break;}return best;}
+function geoDist(L){
+ const F=fieldPolys(L),hull=F.hull;const out={res:null,bld:null,list:[]};
+ for(const b of GEO.bld){const d=polyDist(hull,b.m);if(d<0.05)continue;const cen=b.m.reduce((a,p)=>[a[0]+p[0]/b.m.length,a[1]+p[1]/b.m.length],[0,0]);
+  const lu=luAt(cen),res=RES.has(b.t)||(b.t==='yes'&&lu&&/residential/.test(lu.t));
+  const e={d,t:b.t,res,lu:lu?lu.t:'',m:b.m,cen};out.list.push(e);
+  if(!MINOR.has(b.t)&&(!out.bld||d<out.bld.d))out.bld=e;if(res&&(!out.res||d<out.res.d))out.res=e;}
+ out.list.sort((a,b)=>a.d-b.d);return out;
+}
+const BT={house:'House',residential:'Residential building',apartments:'Apartment building',detached:'Detached house',semidetached_house:'Semi-detached house',terrace:'Terraced house',bungalow:'Bungalow',dormitory:'Dormitory',farm:'Farmhouse',static_caravan:'Static caravan',hotel:'Hotel',hospital:'Hospital',school:'School',kindergarten:'Kindergarten',nursing_home:'Nursing home',yes:'Building (residential area)'};
+const ZSUG={residential:[4,'residential area (WA)'],commercial:[3,'mixed/core area'],retail:[3,'mixed/core area'],industrial:[1,'commercial area (GE)'],farmyard:[3,'village/mixed area'],farmland:[3,'village/mixed area (outside built-up area)'],meadow:[3,'village/mixed area (outside built-up area)']};
+function geoTable(){
+ const box=$('geoRes');if(!GEO.ok||!last){box.hidden=true;return;}
+ const g=GEO.last||geoDist(last.L),N=last.N;box.hidden=false;
+ const prop=d=>20*Math.log10(Math.max(1,d))+8+0.0019*d,lvl=d=>N.Lw-prop(d)+last.o.refl-N.meas+N.K;
+ const rows=g.list.filter(e=>e.res).slice(0,6).map(e=>{const l=lvl(e.d),st=l<=N.target?'ok':l<=N.lim?'mid':'bad';return `<tr><td>${esc(BT[e.t]||e.t)}</td><td class="n">${f1(e.d)} m</td><td class="n">${f1(l)} dB(A)</td><td>${pill(st,st==='ok'?'target met':st==='mid'?'limit met':'limit exceeded')}</td></tr>`;}).join('');
+ let sug='';const r=g.res;if(r&&r.lu){const k=Object.keys(ZSUG).find(k=>r.lu.includes(k));if(k){sug=`<p class="hint">Land use at the nearest residential building per OSM: <b>${esc(r.lu)}</b> → suggestion: ${esc(ZSUG[k][1])}. The zoning plan is legally decisive.${last.o.cc==='DE'?` <button class="btn sm" type="button" id="zoneSug" data-z="${ZSUG[k][0]}">Apply suggestion</button>`:''}</p>`;}}
+ box.innerHTML=`<h3>Neighbouring buildings per OpenStreetMap</h3>${rows?`<div class="tw"><table><thead><tr><th>Building</th><th>Distance</th><th>Level at night</th><th>Assessment</th></tr></thead><tbody>${rows}</tbody></table></div>`:'<p class="hint">No residential buildings found within 250 m – please enter the receptor manually.</p>'}${sug}<p class="hint">OSM data can be incomplete: please check receptor and distances. The site boundary is not included in OSM.</p>`;
+}
+function drawMap(){
+ const pane=$('p5'),W=pane.clientWidth,H=pane.clientHeight,svg=$('mapsvg');if(!W)return;
+ if(!GEO.ok){$('tiles').innerHTML='';svg.innerHTML='';return;}
+ const z=GEO.z,cxw=GEO.cx*2**(z-GEO.cz),cyw=GEO.cy*2**(z-GEO.cz),x0=cxw-W/2,y0=cyw-H/2,n=2**z;
+ let t='';for(let tx=Math.floor(x0/TS);tx<=Math.floor((x0+W)/TS);tx++)for(let ty=Math.floor(y0/TS);ty<=Math.floor((y0+H)/TS);ty++){if(ty<0||ty>=n)continue;const xx=((tx%n)+n)%n;t+=`<img alt="" src="https://tile.openstreetmap.org/${z}/${xx}/${ty}.png" style="left:${Math.round(tx*TS-x0)}px;top:${Math.round(ty*TS-y0)}px">`;}
+ $('tiles').innerHTML=t;
+ const S=(m)=>{const [la,lo]=toLL(m[0],m[1]);return [wx(lo,z)-x0,wy(la,z)-y0];};
+ const P=arr=>arr.map(m=>S(m).map(v=>v.toFixed(1)).join(',')).join(' ');
+ const L=last.L,N=last.N,F=fieldPolys(L),g=GEO.last||geoDist(L),mpp=156543.03392*Math.cos(GEO.lat*Math.PI/180)/2**z;
+ const prop=d=>20*Math.log10(Math.max(1,d))+8+0.0019*d,lvl=d=>N.Lw-prop(d)+last.o.refl-N.meas+N.K;
+ let h='';
+ for(const e of g.list){const l=lvl(e.d),col=!e.res?'#8a9097':l<=N.target?'#0A7F58':l<=N.lim?'#A15C00':'#C9302C';h+=`<polygon points="${P(e.m)}" fill="${col}" fill-opacity="${e.res?.35:.15}" stroke="${col}" stroke-width="${e.res?1.6:1}"/>`;}
+ // Zielwert-Linie (Kreis)
+ let r=1;while(r<3000&&(N.Lw+last.o.refl-N.meas+N.K-prop(r))>N.target)r*=1.03;
+ const cen=F.hull.reduce((a,p)=>[a[0]+p[0]/4,a[1]+p[1]/4],[0,0]),cs=S(cen);
+ h+=`<circle cx="${cs[0]}" cy="${cs[1]}" r="${(r/mpp).toFixed(1)}" fill="none" stroke="#0A7F58" stroke-width="2" stroke-dasharray="8 6"/><text x="${cs[0]}" y="${cs[1]-r/mpp-6}" text-anchor="middle" font-size="13" font-weight="700" fill="#0A7F58">Target ${f1(N.target)} dB(A)</text>`;
+ if(last.dr.bldg&&last.dr.bldg.v>0){const z2=last.dr.bldg.v;h+=`<polygon points="${P(F.rect(-L.cs-z2,-L.mt-z2,L.W+L.cs+z2,L.D+L.mb+z2))}" fill="none" stroke="#C9302C" stroke-width="1.5" stroke-dasharray="6 4"/>`;}
+ h+=`<polygon points="${P(F.env)}" fill="#fff" fill-opacity=".55" stroke="#4A5058" stroke-dasharray="3 3"/>`;
+ F.units.forEach(u=>{h+=`<polygon points="${P(u)}" fill="#1D2024"/>`;});
+ if(L.hood){if(L.einzel)L.pos.forEach(p=>{h+=`<polygon points="${P(F.rect(p.x-0.5,p.y-0.5,p.x+L.w+0.5,p.y+L.dp+0.5))}" fill="none" stroke="#0A7F58" stroke-width="2"/>`;});else h+=`<polygon points="${P(F.rect(-0.5,-0.5,L.W+0.5,L.D+0.5))}" fill="none" stroke="#0A7F58" stroke-width="2.5"/>`;}
+ if(g.res){const a=S(cen),b=S(g.res.cen);h+=`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="#1D2024" stroke-width="1.5" stroke-dasharray="4 3"/><text x="${(a[0]+b[0])/2}" y="${(a[1]+b[1])/2-6}" text-anchor="middle" font-size="14" font-weight="800" fill="#1D2024">${f1(g.res.d)} m</text>`;}
+ const pin=S([0,0]);h+=`<circle cx="${pin[0]}" cy="${pin[1]}" r="5" fill="#C9302C" stroke="#fff" stroke-width="2"/>`;
+ svg.innerHTML=h;GEO.hullScreen=F.hull.map(S);
+ $('mapInfo').textContent=g.res?`Nearest residential building ${f1(g.res.d)} m · building ${g.bld?f1(g.bld.d)+' m':'–'} · drag the installation with the mouse`:'No residential building found nearby · drag the installation with the mouse';
+}
+async function geoSearch(){
+ const q=$('addr').value.trim();if(!q)return;const msg=$('geoMsg');msg.textContent='Searching address …';
+ try{
+  const r=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&addressdetails=1&accept-language=en&q='+encodeURIComponent(q));
+  if(!r.ok)throw new Error('Nominatim '+r.status);const j=await r.json();if(!j.length){msg.textContent='Address not found – please be more specific.';return;}
+  const hit=j[0];GEO.lat=+hit.lat;GEO.lon=+hit.lon;GEO.off=[0,0];GEO.z=18;GEO.cz=18;GEO.cx=wx(GEO.lon,18);GEO.cy=wy(GEO.lat,18);
+  const cc=(hit.address&&hit.address.country_code||'').toUpperCase();if(COUNTRIES[cc]&&$('cc').value!==cc){$('cc').value=cc;fillZones();$('rl').value=cc;rulesTable();}
+  msg.textContent='Loading neighbouring buildings …';
+  const Q=`[out:json][timeout:25];(way["building"](around:250,${GEO.lat},${GEO.lon});way["landuse"](around:250,${GEO.lat},${GEO.lon}););out tags geom;`;
+  const o=await fetch('https://overpass-api.de/api/interpreter',{method:'POST',body:'data='+encodeURIComponent(Q)});
+  if(!o.ok)throw new Error('Overpass '+o.status);const d=await o.json();
+  GEO.bld=[];GEO.lu=[];for(const el of d.elements||[]){if(!el.geometry||el.geometry.length<3)continue;const m=el.geometry.map(p=>toM(p.lat,p.lon));if(el.tags&&el.tags.building)GEO.bld.push({t:el.tags.building,m});else if(el.tags&&el.tags.landuse)GEO.lu.push({t:el.tags.landuse,m});}
+  GEO.ok=true;GEO.last=null;msg.textContent=`${hit.display_name} · ${GEO.bld.length} buildings loaded. Data © OpenStreetMap contributors (ODbL).`;
+  document.querySelector('[data-tab=p5]').click();run();
+ }catch(err){msg.textContent='Map data unavailable ('+err.message+'). Please enter distances manually.';}
+}
+$('addrBtn').addEventListener('click',geoSearch);
+$('addr').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();geoSearch();}});
+$('rot').addEventListener('input',()=>{GEO.rot=+$('rot').value;$('rotV').textContent=GEO.rot+'°';});
+{const svg=$('mapsvg');let drag=null;
+ svg.addEventListener('pointerdown',e=>{if(!GEO.ok)return;const r=svg.getBoundingClientRect(),p=[e.clientX-r.left,e.clientY-r.top];drag={x:e.clientX,y:e.clientY,field:GEO.hullScreen&&inPoly(p,GEO.hullScreen)};svg.setPointerCapture(e.pointerId);svg.style.cursor='grabbing';});
+ svg.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.x=e.clientX;drag.y=e.clientY;const k=2**(GEO.z-GEO.cz);
+  if(drag.field){const mpp=156543.03392*Math.cos(GEO.lat*Math.PI/180)/2**GEO.z;GEO.off=[GEO.off[0]+dx*mpp,GEO.off[1]-dy*mpp];GEO.last=null;}else{GEO.cx-=dx/k;GEO.cy-=dy/k;}
+  drawMap();});
+ svg.addEventListener('pointerup',()=>{if(drag&&drag.field)run();drag=null;svg.style.cursor='grab';});
+ svg.addEventListener('wheel',e=>{if(!GEO.ok)return;e.preventDefault();GEO.z=Math.max(15,Math.min(19,GEO.z+(e.deltaY<0?1:-1)));drawMap();},{passive:false});
+ document.querySelector('.mapctl').addEventListener('click',e=>{const b=e.target.closest('[data-z]');if(!b||!GEO.ok)return;GEO.z=Math.max(15,Math.min(19,GEO.z+(+b.dataset.z)));drawMap();});
+ $('geoRes').addEventListener('click',e=>{const b=e.target.closest('#zoneSug');if(!b)return;$('zone').value=b.dataset.z;run();});
+}
+
 fetch('data.json').then(r=>{if(!r.ok)throw new Error(r.status);return r.json();}).then(boot).catch(err=>{$('verdict').textContent='Data could not be loaded ('+err.message+').';});
 }
 

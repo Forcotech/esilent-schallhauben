@@ -311,3 +311,11 @@ h1,h2,h3{font-weight:800}
 .foot-brands{border-top:1px solid #2E3237;padding:20px 0;max-width:900px}
 .foot-brands p{color:var(--on-dark)}
 .foot-brands a{color:#fff}
+/* Video BESS-Planung + Konfigurator (Startseite, BESS-Planung) */
+.video-feature .row{align-items:center}
+.vid{position:relative;max-width:420px;margin:0 auto;border-radius:var(--radius);overflow:hidden;box-shadow:0 18px 48px rgba(0,0,0,.18);background:#0b0d0f;aspect-ratio:4/5}
+.vid video{display:block;width:100%;height:100%;object-fit:cover}
+.vid-row{display:flex;flex-wrap:wrap;gap:32px;align-items:center;margin:8px 0 40px}
+.vid-row .vid{flex:0 1 360px;margin:0}
+.vid-row .vid-txt{flex:1 1 320px;min-width:0}
+.vid-row .vid-txt>*+*{margin-top:10px}

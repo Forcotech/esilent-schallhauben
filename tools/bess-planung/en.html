@@ -103,6 +103,13 @@ label input,label select{display:block;width:100%;margin-top:3px;height:44px;pad
 </style>
 <main class="band"><div class="wrap main">
   <form class="panel form" id="f" autocomplete="off">
+    <h3>Type &amp; cooling</h3>
+    <div class="row">
+      <label class="full">Type<select id="bf"><option value="reihe">Cabinets in a row</option><option value="rr">Cabinets back to back</option><option value="c20">20-ft container</option><option value="c40">40-ft container</option></select></label>
+      <label>Cooling<select id="cool"><option value="auto">per datasheet</option><option value="luft">air-cooled</option><option value="fluessig">liquid-cooled (chiller)</option></select></label>
+      <label>Airflow per unit m³/h<input id="vol" type="number" min="0" step="100" placeholder="optional"></label>
+    </div>
+
     <h3>Unit</h3>
     <div class="row">
       <label>Category<select id="cat"><option value="">All</option><option value="Heim">Home</option><option value="Gewerbe" selected>Commercial</option><option>Utility</option><option>PCS/Trafo</option></select></label>
@@ -148,8 +155,9 @@ label input,label select{display:block;width:100%;margin-top:3px;height:44px;pad
       <label>Target<select id="tg"><option value="0">Limit</option><option value="6" selected>Limit −6 dB</option><option value="10">Limit −10 dB</option></select></label>
       <label>Background night dB(A)<input id="bg" type="number" step="1" placeholder="optional"></label>
       <label>Measure<select id="ms"><option value="none">none</option><option value="wall">Noise barrier</option><option value="hood" selected>Acoustic enclosure</option></select></label>
+      <label>Enclosure level<select id="hs"><option value="auto">automatic</option><option value="std">Standard (approx. −15 dB)</option><option value="prem">Premium (approx. −20 dB)</option></select></label>
+      <label>Enclosure type<select id="hm"><option value="einzel">per cabinet (fixed price K1–K3)</option><option value="block">shared enclosure per block</option></select></label>
       <label>Barrier effect dB<input id="mW" type="number" value="10"></label>
-      <label>Enclosure effect dB<input id="mH" type="number" value="15"></label>
     </div>
     <p class="hint">eSilent enclosure Standard approx. −15 dB(A), Premium approx. −20 dB(A); barrier depends on project (assumed 10 dB). For permits, the project-specific design counts.</p>
   </form>
@@ -168,6 +176,7 @@ label input,label select{display:block;width:100%;margin-top:3px;height:44px;pad
       <div class="pane" id="p4"><div class="rend" id="rend"></div></div>
     </div>
     <div class="verdict" id="verdict">Loading data …</div>
+    <div id="sheetBox" hidden></div>
     <div class="kpis" id="kpis"></div>
   </div>
 </div></main>
@@ -230,8 +239,10 @@ summary{font-weight:650;cursor:pointer}
 
 <section class="band" style="padding-top:0"><div class="wrap">
   <h2>Export</h2>
-  <details open><summary>Summary (text)</summary><p><button class="btn sm" type="button" data-copy="xSum">Copy</button></p><textarea id="xSum" readonly></textarea></details>
-  <details><summary>Site plan as DXF (R12, mm)</summary><p class="src">Copy, paste into a text file ending in .dxf and open it in CAD.</p><p><button class="btn sm" type="button" data-copy="xDxf">Copy</button></p><textarea id="xDxf" readonly></textarea></details>
+  <p class="bar"><button class="btn" type="button" id="sheetBtn">Open design sheet (print / save as PDF)</button></p>
+  <details open><summary>Tender text</summary><p><button class="btn sm" type="button" data-copy="xLv">Copy</button> <button class="btn sm" type="button" data-dl="xLv" data-fn="eSilent-BESS-tender-text.txt">Download</button></p><textarea id="xLv" readonly></textarea></details>
+  <details><summary>Summary (text)</summary><p><button class="btn sm" type="button" data-copy="xSum">Copy</button></p><textarea id="xSum" readonly></textarea></details>
+  <details><summary>Site plan as DXF (R12, mm)</summary><p class="src">Copy, paste into a text file ending in .dxf and open it in CAD.</p><p><button class="btn sm" type="button" data-copy="xDxf">Copy</button> <button class="btn sm" type="button" data-dl="xDxf" data-fn="eSilent-BESS-site-plan.dxf">Download</button></p><textarea id="xDxf" readonly></textarea></details>
   <details><summary>Project data (JSON)</summary><p><button class="btn sm" type="button" data-copy="xJson">Copy</button></p><textarea id="xJson" readonly></textarea></details>
 </div></section>
 
@@ -312,26 +323,54 @@ function distRules(cc,tot,cls,o,dev){
  return r;
 }
 
-function opts(){return{n:+$('n').value||1,rows:Math.max(1,+$('rows').value||1),bs:Math.max(1,+$('bs').value||1),pl:$('pl').value,lsft:$('lsft').checked,wall:$('wall').checked,lw:$('lw').checked,tr:$('tr').value,cc:$('cc').value,aB:+$('aB').value,aP:+$('aP').value,aT:+$('aT').value,ext:$('ext').checked,zone:+$('zone').value||0,d:Math.max(1,+$('d').value||1),refl:+$('refl').value,kt:+$('kt').value,tg:+$('tg').value,bg:$('bg').value===''?null:+$('bg').value,ms:$('ms').value,mW:+$('mW').value||0,mH:+$('mH').value||0};}
+function opts(){return{bf:$('bf').value,cool:$('cool').value,vol:$('vol').value===''?null:+$('vol').value,hs:$('hs').value,hm:$('hm').value,n:+$('n').value||1,rows:Math.max(1,+$('rows').value||1),bs:Math.max(1,+$('bs').value||1),pl:$('pl').value,lsft:$('lsft').checked,wall:$('wall').checked,lw:$('lw').checked,tr:$('tr').value,cc:$('cc').value,aB:+$('aB').value,aP:+$('aP').value,aT:+$('aT').value,ext:$('ext').checked,zone:+$('zone').value||0,d:Math.max(1,+$('d').value||1),refl:+$('refl').value,kt:+$('kt').value,tg:+$('tg').value,bg:$('bg').value===''?null:+$('bg').value,ms:$('ms').value,mW:+$('mW').value||0};}
 function devNow(){const b=D.devices[+$('dev').value]||{};const g=id=>$(id).value===''?null:+$(id).value;
  return Object.assign({},b,{L:g('dL')||1000,B:g('dB')||800,H:g('dH')||2000,kwh:g('dK')||0,lw:g('dLw')??b.lw,gf:g('dF'),gs:g('dS'),gb:g('dR'),lwEdited:g('dLw')!==b.lw});}
 
+const FLUCHT=0.875;
 function layout(dev,o,dr){
- const hood=o.ms==='hood';
- const w=dev.L/1000,dp=dev.B/1000;
+ const hood=o.ms==='hood'&&dev.k!=='Utility',einzel=hood&&o.hm==='einzel';
+ const w=dev.L/1000,dp=dev.B/1000,cont=dev.k==='Utility'||dev.k==='PCS/Trafo';
+ const rd=cont?0:Math.min(w/2,1.0);
  const cs=Math.max((dev.gs||0)/1000,hood?0.5:0);
- const cf=dev.gf!=null?dev.gf/1000:(dev.k==='Heim'?0.6:1.0);
+ const cf0=dev.gf!=null?dev.gf/1000:(dev.k==='Heim'?0.6:1.0);
+ const cf=Math.max(cf0,hood?0.5:0,rd?rd+FLUCHT:0);
  const cb=Math.max((dev.gb||0)/1000,hood?0.5:0);
- const ug=Math.max((dev.gu||0)/1000,cs,0.1);
+ const ug=Math.max((dev.gu||0)/1000,cs,einzel?1.0:0,0.1);
  const bg=Math.max(dr.block?dr.block.v:0,ug);
  const perRow=Math.ceil(o.n/o.rows);
+ const rr=o.bf==='rr'&&!cont;
  const rg=Math.max(bg,cf+cb);
+ const bk=dev.gb!=null?Math.max(dev.gb/1000,hood?1.0:0):(hood?1.0:0.3);
+ const aisle=Math.max(bg,cf);
+ const rowsUsed=Math.ceil(o.n/perRow);
+ const ys=[],dirs=[];let y=0;
+ for(let r=0;r<rowsUsed;r++){
+  if(rr){const inPair=r%2;dirs.push(inPair===0?-1:1);ys.push(y);y+=L_dp(dp)+(inPair===0?bk:aisle);}
+  else{dirs.push(1);ys.push(y);y+=dp+rg;}
+ }
+ function L_dp(d){return d;}
  const pos=[];let maxX=0;
  for(let i=0;i<o.n;i++){const r=Math.floor(i/perRow),c=i%perRow,b=Math.floor(c/o.bs);
-  const x=c*w+(c-b)*ug+b*bg,y=r*(dp+rg);pos.push({x,y,r,c,b});maxX=Math.max(maxX,x+w);}
- const rowsUsed=Math.ceil(o.n/perRow);
- const W=maxX,Dd=rowsUsed*dp+(rowsUsed-1)*rg;
- return {w,dp,cs,cf,cb,ug,bg,rg,perRow,pos,W,D:Dd,rowsUsed,blocks:Math.ceil(perRow/o.bs)*rowsUsed,area:(W+2*cs)*(Dd+cf+cb)};
+  const x=c*w+(c-b)*ug+b*bg;pos.push({x,y:ys[r],r,c,b,dir:dirs[r]});maxX=Math.max(maxX,x+w);}
+ const W=maxX,Dd=ys[rowsUsed-1]+dp;
+ const mt=dirs[0]===-1?cf:cb,mb=dirs[rowsUsed-1]===1?cf:cb;
+ const free=rr?(rowsUsed>2?aisle:cf):(rowsUsed>1?Math.min(rg,cf):cf);
+ const hoodDim=hood?(einzel?[w+1,dp+1,(dev.H||2200)/1000+0.8]:[Math.min(o.bs,perRow)*w+(Math.min(o.bs,perRow)-1)*ug+1,dp+1,(dev.H||2200)/1000+0.8]):null;
+ return {w,dp,cs,cf,cb,ug,bg,rg,aisle,bk,rd,rr,perRow,pos,W,D:Dd,mt,mb,rowsUsed,free,hood,einzel,hoodDim,
+  hoods:hood?(einzel?o.n:Math.ceil(perRow/o.bs)*rowsUsed):0,blocks:Math.ceil(perRow/o.bs)*rowsUsed,area:(W+2*cs)*(Dd+mt+mb)};
+}
+function coolOf(dev,o){if(o.cool!=='auto')return o.cool;return /fl(ü|u)ssig|liquid|chiller|glykol|k(ü|u)hlplatte/i.test(dev.cool||'')?'fluessig':'luft';}
+const KCLS=[['K1',3000,17950,21050],['K2',4000,20450,24000],['K3',6000,24500,29200]];
+function kClass(v){if(v==null)return null;for(const k of KCLS)if(v<=k[1])return k;return 'S';}
+function budget(dev,o,L,N){
+ if(o.ms==='none')return {t:'—',sub:'no noise measure'};
+ if(o.ms==='wall'||dev.k==='Utility'||dev.k==='PCS/Trafo')return {t:'on request',sub:'custom noise barrier'};
+ if(o.hm==='block')return {t:'on request',sub:'shared enclosure – custom design'};
+ const prem=N.hsEff==='prem',idx=prem?3:2,k=kClass(o.vol);
+ if(k==='S')return {t:'on request',sub:'above 6,000 m³/h – custom design'};
+ if(k)return {t:f0(L.hoods*k[idx])+' €',sub:`${L.hoods} × ${k[0]} ${prem?'Premium':'Standard'}, net`};
+ return {t:f0(L.hoods*KCLS[0][idx])+' – '+f0(L.hoods*KCLS[2][idx])+' €',sub:`${L.hoods} enclosures ${prem?'Premium':'Standard'}, K1–K3, net`};
 }
 
 function noise(dev,o){
@@ -340,17 +379,19 @@ function noise(dev,o){
  if(o.cc==='AT'){K=5;kNote='adjustment ÖAL 3 (replaces single penalties)';}
  if(o.cc==='CH'){K=10+(o.kt>0?Math.min(6,o.kt+1):0);kNote='K1 HVAC night +10 dB, K2 tonality';}
  if(o.cc==='SE'&&o.kt>0){K=5;kNote='tone/impulse: limit −5 dB';}
- const meas=o.ms==='wall'?o.mW:o.ms==='hood'?o.mH:0;
  const Lw=dev.lw+10*Math.log10(o.n);
  const prop=d=>20*Math.log10(d)+8+0.0019*d;
  const Lp0=Lw-prop(o.d)+o.refl;
+ const need0=Lp0+K-(z[2]-o.tg);
+ const hsEff=o.hs==='auto'?(need0<=15?'std':'prem'):o.hs;
+ const meas=o.ms==='wall'?o.mW:o.ms==='hood'?(hsEff==='prem'?20:15):0;
  const Lp=Lp0-meas;
  const Lr=Lp+K;
  const lim=z[2],target=lim-o.tg;
  const need=Lr+meas-target;
  let dReq=1;while(dReq<5000&&(Lw-prop(dReq)+o.refl+K)>target)dReq*=1.02;
  let em=null;if(o.bg!=null){const amb=10*Math.log10(10**(o.bg/10)+10**(Lp/10));em=amb-o.bg;}
- return{z,K,kNote,meas,Lw,Lp0,Lp,Lr,lim,target,need,dReq,em,limDay:z[1]};
+ return{z,K,kNote,meas,hsEff,Lw,Lp0,Lp,Lr,lim,target,need,dReq,em,limDay:z[1]};
 }
 
 const pill=(c,t)=>`<span class="tag t-${c}">${esc(t)}</span>`;
@@ -378,7 +419,13 @@ function run(){
  add('Manufacturer clearances',dev.gf!=null||dev.gs!=null?'from manufacturer documents':'manufacturer data missing',`front ${f1(L.cf)} m, side ${f1(L.cs)} m, rear ${f1(L.cb)} m`,dev.gf!=null&&dev.gs!=null?'ok':'mid',esc(dev.graw||'assumed: front 1.0 m'),dev.gf!=null&&dev.gs!=null?'applied':'manufacturer enquiry needed');
  if(o.ms==='hood'&&dev.vent)add('Pressure relief','relief areas must not be covered','enclosure planned','mid','manufacturer data','enclosure open at top or flaps free – check position');
  if(o.ms==='hood'&&dev.k==='Utility')add('Solution type','container: barrier recommended instead of enclosure','enclosure','mid','planning rule','switch to barrier');
- if(o.ms==='hood'&&dev.k!=='Utility')add('Enclosure clearances','500 mm side, 800 mm top','in site plan','ok','eSilent planning rule','applied');
+ if(o.ms==='hood'&&dev.k!=='Utility')add('Enclosure clearances','500 mm side, 800 mm top',L.einzel?'enclosure per cabinet':'shared enclosure per block','ok','eSilent planning rule','applied');
+ const cool=coolOf(dev,o);
+ if(cool==='luft')add('Airflow (air-cooled)','supply and exhaust separated, no short-circuit, max. 5 m/s in openings',o.ms==='hood'?'supply at bottom, exhaust via HSA3 tubes in roof':o.ms==='wall'?'barrier at a distance in front of fans, open at top':'no measure','ok','eSilent planning rule',o.ms==='none'?'keep manufacturer clearances':'considered');
+ else add('Chiller/fans (liquid-cooled)','chiller exhaust free at top or side, no recirculation',o.ms==='hood'?'tube field above chiller exhaust':o.ms==='wall'?'barrier beside the chillers, open at top':'no measure','ok','eSilent planning rule','check chiller position per datasheet');
+ if(o.ms==='hood'&&dev.k!=='Utility'){const per=o.vol==null?null:o.vol*(L.einzel?1:Math.min(o.bs,L.perRow));const k=kClass(per);
+  add('Airflow per enclosure','K1 ≤ 3,000 · K2 ≤ 4,000 · K3 ≤ 6,000 m³/h',per==null?'not specified':f0(per)+' m³/h',per==null?'mid':k==='S'?'mid':'ok','eSilent fixed-price classes',per==null?'enter airflow from datasheet':k==='S'?'custom design':'class '+k[0]);}
+ if(L.rd>0)add('Door swing & escape route',`door ${f1(L.rd)} m + clear path 0.875 m (assumption per German ASR A2.3)`,`${f1(L.free)} m clear aisle`,L.free>=L.rd+FLUCHT-0.001?'ok':'mid','planning assumption',L.free>=L.rd+FLUCHT-0.001?'included in site plan':'widen aisle');
  const sSt=N.Lr<=N.target?'ok':N.Lr<=N.lim?'mid':'bad';
  add('Noise at night',`target ${f1(N.target)} dB(A) (${N.z[0]}: ${N.lim} dB(A))`,`${f1(N.Lr)} dB(A) rating level`,sSt,srcLink(N.z[3],'V'),sSt==='ok'?'met':sSt==='mid'?'limit met, target not':'limit exceeded');
  if(N.em!=null){const lim=(o.cc==='FR'||o.cc==='IT')?3:6;const st=N.em<=lim?'ok':'bad';add(o.cc==='IT'?'Differential criterion night':'Emergence night',`≤ ${lim} dB above background`,`+${f1(N.em)} dB`,st,srcLink(o.cc==='IT'?'R078':'R088','V'),st==='ok'?'met':'exceeded');}
@@ -397,14 +444,15 @@ function run(){
  const s=[['LwA per unit',f1(dev.lw)+' dB(A)'],[`+10·lg ${o.n} units`,'+'+f1(10*Math.log10(o.n))+' dB'],[`Propagation ${f0(o.d)} m`,'−'+f1(20*Math.log10(o.d)+8+0.0019*o.d)+' dB'],['Reflection','+'+o.refl+' dB'],['Measure','−'+f1(N.meas)+' dB'],[N.kNote,'+'+f1(N.K)+' dB'],['Rating level at night',f1(N.Lr)+' dB(A)']];
  $('sum').innerHTML=s.map(x=>`<div><span>${esc(x[0])}</span><span>${esc(x[1])}</span></div>`).join('');
  // KPIs + Verdict
- const k=[[f0(tot)+' kWh','Total capacity · '+cls,''],[f1(L.W)+' × '+f1(L.D)+' m','Field without clearances',''],[f0(L.area)+' m²','Area incl. manufacturer clearances',''],[f1(N.Lr)+' dB(A)','at night at receptor, target '+f1(N.target),sSt==='ok'?'good':sSt==='mid'?'mid':'bad'],[N.need>0?f1(N.need)+' dB':'none','reduction needed without measure',N.need>0?'mid':'good'],[f0(N.dReq)+' m','distance without measure',N.dReq>o.d?'mid':'good']];
+ const BUD=budget(dev,o,L,N);
+ const k=[[f0(tot)+' kWh','Total capacity · '+cls,''],[f1(L.W)+' × '+f1(L.D)+' m','Field without clearances',''],[f0(L.area)+' m²','Area incl. manufacturer clearances',''],...(L.hoodDim?[[L.hoodDim.map(f1).join(' × ')+' m','Enclosure outer size '+(L.einzel?'per cabinet':'per block')+' (L × W × H)','']]:[]),[BUD.t,'Budget indication · '+BUD.sub,''],[f1(N.Lr)+' dB(A)','at night at receptor, target '+f1(N.target),sSt==='ok'?'good':sSt==='mid'?'mid':'bad'],[N.need>0?f1(N.need)+' dB':'none','reduction needed without measure',N.need>0?'mid':'good'],[f0(N.dReq)+' m','distance without measure',N.dReq>o.d?'mid':'good']];
  $('kpis').innerHTML=k.map(x=>`<div class="kpi ${x[2]}"><b>${esc(x[0])}</b><span>${esc(x[1])}</span></div>`).join('');
  const bad=rows.filter(r=>r.st==='bad').length,mid=rows.filter(r=>r.st==='mid').length;
- let rec=N.need<=0?'without noise measure':N.need<=o.mW?'with a noise barrier':N.need<=o.mH?(dev.k==='Utility'?'with a high barrier or enclosure':'with an acoustic enclosure'):(N.need<=20&&dev.k!=='Utility')?'with eSilent Premium enclosure (approx. −20 dB)':'only with enclosure plus greater distance';
+ let rec=N.need<=0?'without noise measure':N.need<=o.mW?'with a noise barrier':N.need<=15?(dev.k==='Utility'?'with a high barrier or enclosure':'with Standard enclosure (approx. −15 dB)'):(N.need<=20&&dev.k!=='Utility')?'with Premium enclosure (approx. −20 dB)':(dev.k==='Utility'?'only with enclosure or high barrier and custom design':'only with enclosure plus greater distance');
  const v=$('verdict');v.className='verdict '+(worst===2?'bad':worst===1?'mid':'good');
  v.textContent=`${o.n} × ${dev.h||''} ${dev.m||'unit'}: ${bad?bad+' item(s) not met':'no hard conflicts'}${mid?', '+mid+' to check':''}. Night-time noise solvable ${rec}.`;
  draw(dev,o,L,dr,N);drawViews(dev,o,L,dr,N);
- exportAll(dev,o,L,dr,N,rows,tot,cls);
+ exportAll(dev,o,L,dr,N,rows,tot,cls,BUD);
  try{localStorage.setItem('bessplan_en',JSON.stringify(formState()));}catch(e){}
 }
 function firstId(l,t){const r=D.rules.find(x=>x.land.startsWith(l)&&(x.r+x.c).includes(t));return r&&r.id;}
@@ -412,61 +460,138 @@ function firstId(l,t){const r=D.rules.find(x=>x.land.startsWith(l)&&(x.r+x.c).in
 let last=null;
 function draw(dev,o,L,dr,N){last={dev,o,L,dr,N};const s=$('plan'),W=s.clientWidth,H=s.clientHeight;if(!W)return;
  const zone=o.pl==='aussen'?Math.max(dr.bldg?dr.bldg.v:0,dr.plot?dr.plot.v:0,1):1;
- const ext={x0:-L.cs-zone,y0:-L.cb-zone,x1:L.W+L.cs+zone,y1:L.D+L.cf+zone};
+ const ext={x0:-L.cs-zone,y0:-L.mt-zone,x1:L.W+L.cs+zone,y1:L.D+L.mb+zone};
  const mg={l:64,r:40,t:46,b:70};
  const sc=Math.min((W-mg.l-mg.r)/(ext.x1-ext.x0),(H-mg.t-mg.b)/(ext.y1-ext.y0));
  const ox=mg.l+((W-mg.l-mg.r)-(ext.x1-ext.x0)*sc)/2-ext.x0*sc,oy=mg.t+((H-mg.t-mg.b)-(ext.y1-ext.y0)*sc)/2-ext.y0*sc;
  const X=x=>ox+x*sc,Y=y=>oy+y*sc;let g='';
  g+=`<defs><pattern id="hz" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="8" stroke="var(--red)" stroke-width="1" opacity=".25"/></pattern></defs>`;
- if(o.pl==='aussen'&&dr.bldg&&dr.bldg.v>0){const z=dr.bldg.v;g+=`<rect x="${X(-L.cs-z)}" y="${Y(-L.cb-z)}" width="${(L.W+2*L.cs+2*z)*sc}" height="${(L.D+L.cf+L.cb+2*z)*sc}" fill="url(#hz)" stroke="var(--red)" stroke-dasharray="7 5" stroke-width="1.5"/>`;
-  g+=`<text x="${X(-L.cs-z)+6}" y="${Y(-L.cb-z)-8}" font-size="14" font-weight="700" fill="var(--red)">Safety distance to buildings ${f1(z)} m</text>`;}
- g+=`<rect x="${X(-L.cs)}" y="${Y(-L.cb)}" width="${(L.W+2*L.cs)*sc}" height="${(L.D+L.cf+L.cb)*sc}" fill="none" stroke="var(--mut)" stroke-dasharray="3 4"/>`;
+ if(o.pl==='aussen'&&dr.bldg&&dr.bldg.v>0){const z=dr.bldg.v;g+=`<rect x="${X(-L.cs-z)}" y="${Y(-L.mt-z)}" width="${(L.W+2*L.cs+2*z)*sc}" height="${(L.D+L.mb+L.mt+2*z)*sc}" fill="url(#hz)" stroke="var(--red)" stroke-dasharray="7 5" stroke-width="1.5"/>`;
+  g+=`<text x="${X(-L.cs-z)+6}" y="${Y(-L.mt-z)-8}" font-size="14" font-weight="700" fill="var(--red)">Safety distance to buildings ${f1(z)} m</text>`;}
+ g+=`<rect x="${X(-L.cs)}" y="${Y(-L.mt)}" width="${(L.W+2*L.cs)*sc}" height="${(L.D+L.mb+L.mt)*sc}" fill="none" stroke="var(--mut)" stroke-dasharray="3 4"/>`;
  const hood=o.ms==='hood'&&dev.k!=='Utility';
  L.pos.forEach((p,i)=>{
-  g+=`<rect x="${X(p.x)}" y="${Y(p.y+L.dp)}" width="${L.w*sc}" height="${Math.min(L.cf,L.rg)*sc}" fill="var(--soft)" stroke="none"/>`;
+  const fy=p.dir===1?p.y+L.dp:p.y-Math.min(L.cf,L.rg);g+=`<rect x="${X(p.x)}" y="${Y(fy)}" width="${L.w*sc}" height="${Math.min(L.cf,L.rg)*sc}" fill="var(--soft)" stroke="none"/>`;
+  if(L.rd>0){const ye=p.dir===1?p.y+L.dp+(L.hood?0.5:0):p.y-(L.hood?0.5:0),r=L.rd,d=p.dir,x0=p.x,x1=p.x+L.w;
+   g+=`<path d="M${X(x0)},${Y(ye)} L${X(x0)},${Y(ye+d*r)} A${r*sc},${r*sc} 0 0 ${d===1?0:1} ${X(x0+r)},${Y(ye)}" fill="none" stroke="var(--mut)" stroke-width="1" stroke-dasharray="3 3"/><path d="M${X(x1)},${Y(ye)} L${X(x1)},${Y(ye+d*r)} A${r*sc},${r*sc} 0 0 ${d===1?1:0} ${X(x1-r)},${Y(ye)}" fill="none" stroke="var(--mut)" stroke-width="1" stroke-dasharray="3 3"/>`;}
   g+=`<rect x="${X(p.x)}" y="${Y(p.y)}" width="${L.w*sc}" height="${L.dp*sc}" fill="var(--ink)"/>`;
   if(L.w*sc>18)g+=`<text x="${X(p.x+L.w/2)}" y="${Y(p.y+L.dp/2)+5}" text-anchor="middle" font-size="13" font-weight="700" fill="var(--pan)" style="stroke:none">${i+1}</text>`;});
- if(hood){const bl={};L.pos.forEach(p=>{const k=p.r+'-'+p.b;const b=bl[k]||(bl[k]={x0:1e9,x1:-1e9,y0:p.y,y1:p.y+L.dp});b.x0=Math.min(b.x0,p.x);b.x1=Math.max(b.x1,p.x+L.w);});
+ if(hood&&L.einzel){L.pos.forEach(p=>{g+=`<rect x="${X(p.x-0.5)}" y="${Y(p.y-0.5)}" width="${(L.w+1)*sc}" height="${(L.dp+1)*sc}" fill="none" stroke="var(--acc)" stroke-width="2.5"/>`;});}
+ else if(hood){const bl={};L.pos.forEach(p=>{const k=p.r+'-'+p.b;const b=bl[k]||(bl[k]={x0:1e9,x1:-1e9,y0:p.y,y1:p.y+L.dp});b.x0=Math.min(b.x0,p.x);b.x1=Math.max(b.x1,p.x+L.w);});
   Object.values(bl).forEach(b=>{g+=`<rect x="${X(b.x0-0.5)}" y="${Y(b.y0-0.5)}" width="${(b.x1-b.x0+1)*sc}" height="${(b.y1-b.y0+1)*sc}" fill="none" stroke="var(--acc)" stroke-width="3"/>`;});}
- if(o.ms==='wall'||(o.ms==='hood'&&dev.k==='Utility')){g+=`<line x1="${X(-L.cs)}" y1="${Y(L.D+L.cf)}" x2="${X(L.W+L.cs)}" y2="${Y(L.D+L.cf)}" stroke="var(--acc)" stroke-width="7"/><text x="${X(L.W+L.cs)}" y="${Y(L.D+L.cf)+20}" text-anchor="end" font-size="13" font-weight="700" fill="var(--acc)">${o.ms==='hood'?'Barrier / enclosure':'Noise barrier'}</text>`;}
+ if(o.ms==='wall'||(o.ms==='hood'&&dev.k==='Utility')){g+=`<line x1="${X(-L.cs)}" y1="${Y(L.D+L.mb)}" x2="${X(L.W+L.cs)}" y2="${Y(L.D+L.mb)}" stroke="var(--acc)" stroke-width="7"/><text x="${X(L.W+L.cs)}" y="${Y(L.D+L.mb)+20}" text-anchor="end" font-size="13" font-weight="700" fill="var(--acc)">${o.ms==='hood'?'Barrier / enclosure':'Noise barrier'}</text>`;}
  // Bemaßung
  const dim=(x1,y1,x2,y2,t,off)=>{const v=y1===y2;const a=v?`M${x1},${y1+off}H${x2}`:`M${x1+off},${y1}V${y2}`;
   const tx=v?(x1+x2)/2:x1+off-6,ty=v?y1+off-6:(y1+y2)/2;return `<path d="${a}" stroke="var(--ink)" stroke-width="1.2" fill="none" marker-start="url(#ar)" marker-end="url(#ar)"/><text x="${tx}" y="${ty}" text-anchor="middle" font-size="14" font-weight="700" fill="var(--ink)" ${v?'':`transform="rotate(-90 ${tx} ${ty})"`}>${t}</text>`;};
  g=`<defs><marker id="ar" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9" fill="none" stroke="var(--ink)" stroke-width="1.5"/></marker></defs>`+g;
- g+=dim(X(0),Y(L.D+L.cf),X(L.W),Y(L.D+L.cf),f1(L.W)+' m',26);
+ g+=dim(X(0),Y(L.D+L.mb),X(L.W),Y(L.D+L.mb),f1(L.W)+' m',26);
  g+=dim(X(0),Y(0),X(0),Y(L.D),f1(L.D)+' m',-Math.max(30,(L.cs)*sc+14));
- if(L.perRow>o.bs){const p=L.pos[o.bs-1];g+=`<text x="${X(p.x+L.w+L.bg/2)}" y="${Y(-L.cb)-8}" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ink)">${f1(L.bg)} m</text><line x1="${X(p.x+L.w)}" y1="${Y(-L.cb)-4}" x2="${X(p.x+L.w+L.bg)}" y2="${Y(-L.cb)-4}" stroke="var(--ink)" marker-start="url(#ar)" marker-end="url(#ar)"/>`;}
+ if(L.perRow>o.bs){const p=L.pos[o.bs-1];g+=`<text x="${X(p.x+L.w+L.bg/2)}" y="${Y(-L.mt)-8}" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ink)">${f1(L.bg)} m</text><line x1="${X(p.x+L.w)}" y1="${Y(-L.mt)-4}" x2="${X(p.x+L.w+L.bg)}" y2="${Y(-L.mt)-4}" stroke="var(--ink)" marker-start="url(#ar)" marker-end="url(#ar)"/>`;}
  g+=`<text x="${W-14}" y="${H-14}" text-anchor="end" font-size="14" fill="var(--mut)">Immissionsort ${f0(o.d)} m →</text>`;
- if(W>=620)g+=`<text x="14" y="${H-14}" font-size="13" fill="var(--mut)">Plan view · grey: service area · dashed: manufacturer clearance</text>`;
+ if(W>=620)g+=`<text x="14" y="${H-14}" font-size="13" fill="var(--mut)">Plan view · grey: service/escape path · arcs: door swing · dashed: manufacturer clearance</text>`;
  s.innerHTML=g;}
 const ro=new ResizeObserver(()=>{if(!last)return;draw(last.dev,last.o,last.L,last.dr,last.N);if(curTab==='p2')drawSection(last.dev,last.o,last.L,last.N);if(curTab==='p3')render3d();});ro.observe(document.querySelector('.view'));
 
-function exportAll(dev,o,L,dr,N,rows,tot,cls){
+function exportAll(dev,o,L,dr,N,rows,tot,cls,BUD){
  const t=[`BESS site planning (prototype) – planning aid, does not replace fire-safety concept/noise assessment`,`Land: ${COUNTRIES[o.cc]} · Aufstellung: ${o.pl==='aussen'?'outdoor':'indoor'}`,`Unit: ${o.n} × ${dev.h} ${dev.m} (${f0(dev.kwh)} kWh) = ${f0(tot)} kWh (${cls})`,`Field: ${f1(L.W)} × ${f1(L.D)} m, ${L.rowsUsed} row(s), blocks of ${o.bs}, block spacing ${f1(L.bg)} m`,`Night noise: Lr ${f1(N.Lr)} dB(A), target ${f1(N.target)} dB(A) (${N.z[0]}, limit ${N.lim})`,'',...rows.map(r=>`- ${r.p}: ${r.req} | ${r.plan} | ${r.txt}`)];
  $('xSum').value=t.join('\n');
- $('xJson').value=JSON.stringify({input:formState(),geraet:{hersteller:dev.h,modell:dev.m,L:dev.L,B:dev.B,H:dev.H,kwh:dev.kwh,lwa:dev.lw},ergebnis:{gesamt_kwh:tot,klasse:cls,feld_m:[+L.W.toFixed(2),+L.D.toFixed(2)],blockabstand_m:L.bg,lr_nacht:+N.Lr.toFixed(1),zielwert:N.target,abstaende:dr}},null,1);
+ $('xJson').value=JSON.stringify({budget:BUD,input:formState(),geraet:{hersteller:dev.h,modell:dev.m,L:dev.L,B:dev.B,H:dev.H,kwh:dev.kwh,lwa:dev.lw},ergebnis:{gesamt_kwh:tot,klasse:cls,feld_m:[+L.W.toFixed(2),+L.D.toFixed(2)],blockabstand_m:L.bg,lr_nacht:+N.Lr.toFixed(1),zielwert:N.target,abstaende:dr}},null,1);
  const mm=v=>Math.round(v*1000);let e=[];
  const line=(a,b,c,d,ly)=>e.push('0','LINE','8',ly,'10',mm(a),'20',mm(-b),'30','0','11',mm(c),'21',mm(-d),'31','0');
  const rect=(x,y,w,h,ly)=>{line(x,y,x+w,y,ly);line(x+w,y,x+w,y+h,ly);line(x+w,y+h,x,y+h,ly);line(x,y+h,x,y,ly);};
  const text=(x,y,h,s,ly)=>e.push('0','TEXT','8',ly,'10',mm(x),'20',mm(-y),'30','0','40',mm(h),'1',s);
  L.pos.forEach((p,i)=>{rect(p.x,p.y,L.w,L.dp,'BESS');text(p.x+0.1,p.y+L.dp/2,0.25,'E'+(i+1),'TEXT');});
- rect(-L.cs,-L.cb,L.W+2*L.cs,L.D+L.cf+L.cb,'ABSTAND_HERSTELLER');
- if(dr.bldg&&dr.bldg.v>0){const z=dr.bldg.v;rect(-L.cs-z,-L.cb-z,L.W+2*L.cs+2*z,L.D+L.cf+L.cb+2*z,'SCHUTZABSTAND');text(-L.cs-z,-L.cb-z-0.4,0.35,'Safety distance '+z+' m','TEXT');}
- text(0,L.D+L.cf+1.2,0.35,`${o.n} x ${dev.m} - planning aid`,'TEXT');
+ rect(-L.cs,-L.mt,L.W+2*L.cs,L.D+L.mb+L.mt,'ABSTAND_HERSTELLER');
+ if(dr.bldg&&dr.bldg.v>0){const z=dr.bldg.v;rect(-L.cs-z,-L.mt-z,L.W+2*L.cs+2*z,L.D+L.mb+L.mt+2*z,'SCHUTZABSTAND');text(-L.cs-z,-L.mt-z-0.4,0.35,'Safety distance '+z+' m','TEXT');}
+ text(0,L.D+L.mb+1.2,0.35,`${o.n} x ${dev.m} - planning aid`,'TEXT');
  $('xDxf').value=['0','SECTION','2','ENTITIES',...e,'0','ENDSEC','0','EOF'].join('\n');
+ $('xLv').value=lvText(dev,o,L,N,BUD);
+ LASTX={dev,o,L,dr,N,rows,tot,cls,BUD};
 }
+let LASTX=null;
+function lvText(dev,o,L,N,BUD){
+ const H=[],st=N.hsEff==='prem'?'Premium':'Standard',dm=L.hoodDim?L.hoodDim.map(v=>f0(v*1000)).join(' × ')+' mm (L × W × H, approx.)':'per design';
+ const typ=`${dev.h||''} ${dev.m||''}`.trim();
+ if(o.ms==='hood'&&dev.k!=='Utility'){
+  H.push(`Item 1  Acoustic enclosure for battery storage cabinet${L.einzel?'':' (shared enclosure per block)'}`,`Quantity: ${L.hoods} pcs`,'',
+  `Supply, ready for installation, of a modular acoustic enclosure for ${L.einzel?'one battery storage cabinet':'several battery storage cabinets'} type ${typ} (or equivalent).`,
+  `Version: ${st}, insertion loss approx. ${N.hsEff==='prem'?20:15} dB(A).`,
+  `Outer size: ${dm}.`,
+  'Construction: aluminium panels on profile frame, inner lining of HSA3 meta-acoustic metal, non-combustible (A1).',
+  'Airflow: supply air at floor level, exhaust via HSA3 tubes in the roof; supply and exhaust separated, no short-circuit; velocity in openings max. 5 m/s.',
+  'Planning clearances to the storage unit: 500 mm at the sides, 800 mm above.',
+  'Pressure/explosion relief areas of the storage unit remain free; position per manufacturer.',
+  'Doors for maintenance and fire brigade, aligned with the storage unit doors.',
+  'Modular construction, separable dismantling possible.',
+  `Make: eSilent / ForCoTech (manufactured by ABSORA GmbH, Berlin) or equivalent.`);
+ }else if(o.ms==='wall'||(o.ms==='hood'&&dev.k==='Utility')){
+  H.push('Item 1  Noise barrier for battery storage','Quantity: 1 installation (length per site plan)','',
+  `Supply and installation of a noise barrier in front of the fans, HVAC and PCS units of ${o.n} × ${typ}.`,
+  `Length approx. ${f1(L.W+2*L.cs+1)} m, height approx. ${f1((dev.H||2900)/1000+1)} m (approx.), open at the top for heat dissipation.`,
+  'Wall elements from the enclosure kit, HSA3 meta-acoustic metal on the source side, non-combustible (A1); structurally verified for wind load.',
+  'Maintenance paths and fire brigade access remain free.',
+  `Make: eSilent / ForCoTech (manufactured by ABSORA GmbH, Berlin) or equivalent.`);
+ }else H.push('No noise measure selected.');
+ H.push('',`Design basis: night rating level approx. ${f1(N.Lr)} dB(A) at the receptor (${N.z[0]}, distance ${f0(o.d)} m), target ${f1(N.target)} dB(A).`,'Note: text from the eSilent planning aid; does not replace a project-specific design.');
+ return H.join('\n');
+}
+function resolvedVars(svg){const t=document.createElement('span');t.style.colorScheme='light';document.body.appendChild(t);
+ const out=svg.replace(/var\(--([a-z]+)\)/g,(m,n)=>{t.style.color=`var(--${n})`;return getComputedStyle(t).color;});t.remove();return out;}
+function captureViews(){
+ const keep=curTab,res={};
+ for(const [id,sv] of [['p1','plan'],['p2','sect'],['p3','s3d']]){
+  document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('on',p.id===id));curTab=id;
+  if(last){if(id==='p1')draw(last.dev,last.o,last.L,last.dr,last.N);if(id==='p2')drawSection(last.dev,last.o,last.L,last.N);if(id==='p3'){init3d();dirty3d=true;build3d();}}
+  const el=document.getElementById(sv);if(el){const c=el.cloneNode(true);c.setAttribute('width',el.clientWidth);c.setAttribute('height',el.clientHeight);c.setAttribute('viewBox',`0 0 ${el.clientWidth} ${el.clientHeight}`);c.removeAttribute('id');res[id]=resolvedVars(c.outerHTML.replace(/stroke:var\(--pan\)/g,'stroke:#fff'));}
+ }
+ document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('on',p.id===keep));curTab=keep;
+ if(last)drawViews(last.dev,last.o,last.L,last.dr,last.N);
+ return res;
+}
+function sheetHTML(){
+ const X=LASTX;if(!X)return '';const v=captureViews();const today=new Date().toLocaleDateString('en-GB');
+ const kp=[...document.querySelectorAll('#kpis .kpi')].map(k=>`<div class="k"><b>${esc(k.querySelector('b').textContent)}</b><span>${esc(k.querySelector('span').textContent)}</span></div>`).join('');
+ const rows=X.rows.map(r=>`<tr><td><b>${esc(r.p)}</b></td><td>${esc(r.req)}</td><td>${esc(r.plan)}</td><td class="st-${r.st}">${esc(r.txt)}</td></tr>`).join('');
+ return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>eSilent BESS design sheet</title><style>
+ @page{size:A4;margin:14mm}body{font:11pt/1.45 Inter,Arial,sans-serif;color:#1D2024;margin:0}h1{font-size:20pt;margin:0 0 2mm}h2{font-size:13pt;margin:7mm 0 2mm;color:#0A7F58}
+ .hd{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #0A7F58;padding-bottom:3mm;margin-bottom:4mm}.logo{font-weight:800;font-size:16pt}.logo i{font-style:normal;color:#0A7F58}
+ .disc{border-left:4px solid #C9302C;background:#fbf2f1;padding:2.5mm 3.5mm;font-size:9.5pt;margin:3mm 0}
+ .kp{display:grid;grid-template-columns:repeat(4,1fr);gap:2mm}.k{border:1px solid #E4E6E9;padding:2mm 3mm}.k b{display:block;font-size:12pt}.k span{font-size:8.5pt;color:#4A5058}
+ table{border-collapse:collapse;width:100%;font-size:9pt}td,th{border-bottom:1px solid #E4E6E9;padding:1.5mm 2mm;text-align:left;vertical-align:top}.st-ok{color:#0A7F58}.st-mid{color:#A15C00}.st-bad{color:#C9302C}
+ .fig{border:1px solid #E4E6E9;margin:2mm 0;page-break-inside:avoid}.fig svg{width:100%;height:auto;display:block}pre{white-space:pre-wrap;font:9pt/1.4 Arial,sans-serif;border:1px solid #E4E6E9;padding:3mm}
+ .pb{page-break-before:always}.no-print{margin:4mm 0}@media print{.no-print{display:none}}
+ button{font:inherit;padding:2mm 4mm;background:#0A7F58;color:#fff;border:0;border-radius:4px;cursor:pointer}
+ </style></head><body>
+ <div class="no-print"><button onclick="window.print()">Print / save as PDF</button></div>
+ <div class="hd"><div><div class="logo"><i>e</i>Silent</div><h1>Design sheet BESS installation</h1></div><div style="text-align:right;font-size:9pt">Date ${today}<br>Data as of ${esc(D.stand)}</div></div>
+ <div class="disc"><b>Planning aid:</b> does not replace a fire-safety concept, noise assessment or permit planning. Values without guarantee; manufacturer specifications and coordination with authorities and the fire brigade remain decisive.</div>
+ <p><b>Installation:</b> ${X.o.n} × ${esc(X.dev.h||'')} ${esc(X.dev.m||'')} · ${f0(X.tot)} kWh (${esc(X.cls)}) · ${esc(COUNTRIES[X.o.cc])} · ${X.o.pl==='aussen'?'outdoor, free-standing':'indoor'}<br><b>Result:</b> ${esc($('verdict').textContent)}</p>
+ <div class="kp">${kp}</div>
+ <h2>Site plan</h2><div class="fig">${v.p1||''}</div>
+ <h2 class="pb">Noise solution</h2><div class="fig">${v.p2||''}</div><div class="fig">${v.p3||''}</div>
+ <h2 class="pb">Checklist</h2><table><thead><tr><th>Check</th><th>Requirement</th><th>Design</th><th>Result</th></tr></thead><tbody>${rows}</tbody></table>
+ <h2>Tender text</h2><pre>${esc($('xLv').value)}</pre>
+ <p style="font-size:8.5pt;color:#4A5058">eSilent – Silent Engineering di Romolo Vicari · manufactured by ABSORA GmbH, Berlin · info@forcotech.com · esilent-schallhauben.com</p>
+ </body></html>`;
+}
+$('sheetBtn').addEventListener('click',()=>{const html=sheetHTML();let w=null;try{w=window.open('','_blank');}catch(e){}
+ if(w&&w.document){w.document.open();w.document.write(html);w.document.close();return;}
+ const box=$('sheetBox');box.hidden=false;const body=html.slice(html.indexOf('<body>')+6,html.indexOf('</body>'));const css=html.slice(html.indexOf('<style>')+7,html.indexOf('</style>')).replace(/@page[^}]*}|body\{[^}]*}/g,'');
+ box.innerHTML=`<div class="panel" style="margin-top:12px"><p><button class="btn sm" type="button" id="sheetClose">Close</button> <span class="src">Print window not available here – on the eSilent website the sheet opens for printing.</span></p><style>#sheetBox ${css.replace(/}\s*/g,'}\n#sheetBox ')}</style>${body}</div>`;
+ $('sheetClose').onclick=()=>{box.hidden=true;box.innerHTML='';};box.scrollIntoView({behavior:'smooth'});});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-dl]');if(!b)return;try{const blob=new Blob([$(b.dataset.dl).value],{type:'text/plain;charset=utf-8'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=b.dataset.fn;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);}catch(err){}});
 
-const FIELDS=['cat','n','rows','bs','pl','lsft','wall','lw','tr','cc','aB','aP','aT','ext','zone','d','refl','kt','tg','bg','ms','mW','mH'];
+const FIELDS=['bf','cool','vol','cat','n','rows','bs','pl','lsft','wall','lw','tr','cc','aB','aP','aT','ext','zone','d','refl','kt','tg','bg','ms','hs','hm','mW'];
 function formState(){const s={};FIELDS.forEach(k=>{const el=$(k);s[k]=el.type==='checkbox'?el.checked:el.value;});s.dev=$('dev').value;return s;}
 
-function fillDevSel(keep){const c=$('cat').value;const list=D.devices.map((d,i)=>[d,i]).filter(([d])=>!c||d.k===c).sort((a,b)=>(a[0].h+a[0].m).localeCompare(b[0].h+b[0].m));
+function fillDevSel(keep){const c=$('cat').value,bf=$('bf').value;const list=D.devices.map((d,i)=>[d,i]).filter(([d])=>(!c||d.k===c)&&(bf==='c20'?d.k==='Utility'&&d.L>5000&&d.L<7600:bf==='c40'?d.k==='Utility'&&d.L>=11000:true)).sort((a,b)=>(a[0].h+a[0].m).localeCompare(b[0].h+b[0].m));
  $('dev').innerHTML=list.map(([d,i])=>`<option value="${i}">${esc(d.h)} · ${esc(d.m)}${d.kwh?' · '+f0(d.kwh)+' kWh':''}</option>`).join('');
  if(keep!=null&&list.some(([,i])=>String(i)===String(keep)))$('dev').value=keep;}
 const LWQ=q=>q.replace('LwA laut Quelle','LwA per source').replace('Annahme (kein Herstellerwert)','assumed (no manufacturer value)').replace('aus LpA in 1 m geschätzt (ISO 3744 Hüllfläche)','estimated from LpA at 1 m (ISO 3744 surface)').replace('Angabe ohne Bezug – als LpA in 1 m angenommen','value without reference – assumed LpA at 1 m').replace('aus LpA in 10 m geschätzt','estimated from LpA at 10 m').replace('aus LpA in 5 m geschätzt','estimated from LpA at 5 m');
 function loadDev(){const d=D.devices[+$('dev').value];if(!d)return;
  const set=(id,v)=>$(id).value=v==null?'':Math.round(v*10)/10;
  set('dL',d.L);set('dB',d.B);set('dH',d.H);set('dK',d.kwh);set('dLw',d.lw);set('dF',d.gf);set('dS',d.gs);set('dR',d.gb);
- $('devinfo').innerHTML=`LwA: ${esc(LWQ(d.lwq))}${d.sraw?' – source: “'+esc(d.sraw)+'”':''}. Cooling: ${esc(d.cool||'–')}. ${d.vent?'<b>Pressure relief/explosion protection mentioned.</b> ':''}<a href="${esc(d.url)}" target="_blank" rel="noopener">Datasheet</a>`;}
+ $('devinfo').innerHTML=`LwA: ${esc(LWQ(d.lwq))}${d.sraw?' – source: “'+esc(d.sraw)+'”':''}. Cooling: ${esc(d.cool||'–')}. ${d.vent?'<b>Pressure relief/explosion protection mentioned.</b> ':''}${d.url?`<a href="${esc(d.url)}" target="_blank" rel="noopener">Datasheet</a>`:""}`;}
 function fillZones(){const z=ZONES[$('cc').value]||ZONES.XX;$('zone').innerHTML=z.map((x,i)=>`<option value="${i}">${esc(x[0])} – ${x[1]}/${x[2]} dB(A)</option>`).join('');
  if($('cc').value==='DE')$('zone').value=4;}
 
@@ -478,7 +603,7 @@ function devTable(){const q=$('gq').value.toLowerCase();
  const list=D.devices.map((d,i)=>[d,i]).filter(([d])=>!q||(d.h+' '+d.m).toLowerCase().includes(q));
  $('gtab').tBodies[0].innerHTML=list.map(([d,i])=>`<tr><td>${esc(d.h)}</td><td>${esc(d.m)}</td><td>${esc(d.k)}</td><td class="n">${d.kwh?f0(d.kwh):'–'}</td><td class="n">${f0(d.L)}×${f0(d.B)}×${d.H?f0(d.H):'–'}</td><td class="n">${f1(d.lw)}${d.lwq.startsWith('Annahme')?' *':''}</td><td>${d.gf!=null||d.gs!=null?pill('ok','available'):pill('mid','missing')}</td><td><button class="btn sm" type="button" data-use="${i}">Use</button></td></tr>`).join('');}
 
-function boot(data){D=data;R={};D.rules.forEach(r=>R[r.id]=r);$('stand').textContent=D.stand;
+function boot(data){D=data;D.devices.push({h:'Generic',m:'20-ft container (assumed)',k:'Utility',a:'outdoor',kwh:5000,L:6058,B:2438,H:2896,cool:'liquid cooling (assumed)',lw:100,lwq:'Annahme (kein Herstellerwert)',sraw:'',gs:null,gb:null,gt:null,gf:null,gu:null,graw:'',vent:true,fire:'',zert:'',url:'',st:'Annahme',note:''},{h:'Generic',m:'40-ft container (assumed)',k:'Utility',a:'outdoor',kwh:4000,L:12192,B:2438,H:2896,cool:'liquid cooling (assumed)',lw:102,lwq:'Annahme (kein Herstellerwert)',sraw:'',gs:null,gb:null,gt:null,gf:null,gu:null,graw:'',vent:true,fire:'',zert:'',url:'',st:'Annahme',note:''});R={};D.rules.forEach(r=>R[r.id]=r);$('stand').textContent=D.stand;
  $('cc').innerHTML=Object.entries(COUNTRIES).map(([k,v])=>`<option value="${k}">${esc(v)}</option>`).join('');
  const lands=[...new Set(D.rules.map(r=>r.land.split('-')[0]))].sort();$('rl').innerHTML='<option value="">All</option>'+lands.map(l=>`<option>${esc(l)}</option>`).join('');
  let st=null;try{st=JSON.parse(localStorage.getItem('bessplan_en')||'null');}catch(e){}
@@ -489,7 +614,7 @@ function boot(data){D=data;R={};D.rules.forEach(r=>R[r.id]=r);$('stand').textCon
  $('rl').value=$('cc').value==='XX'?'':$('cc').value;
  loadDev();rulesTable();devTable();run();}
 
-$('f').addEventListener('input',e=>{const id=e.target.id;if(id==='cat'){fillDevSel();loadDev();}else if(id==='dev')loadDev();else if(id==='cc'){fillZones();$('rl').value=$('cc').value==='XX'?'':$('cc').value;rulesTable();}run();});
+$('f').addEventListener('input',e=>{const id=e.target.id;if(id==='bf'){const v=$('bf').value;if(v==='c20'||v==='c40'){$('cat').value='Utility';$('ms').value='wall';}else if($('cat').value==='Utility'){$('cat').value='Gewerbe';$('ms').value='hood';}if(v==='rr'&&(+$('rows').value)<2)$('rows').value=2;const before=$('dev').value;fillDevSel(before);if($('dev').value!==before)loadDev();}else if(id==='cat'){fillDevSel();loadDev();}else if(id==='dev')loadDev();else if(id==='cc'){fillZones();$('rl').value=$('cc').value==='XX'?'':$('cc').value;rulesTable();}run();});
 $('f').addEventListener('submit',e=>e.preventDefault());
 ['rl','rt','rq'].forEach(k=>$(k).addEventListener('input',rulesTable));
 $('gq').addEventListener('input',devTable);
@@ -514,7 +639,7 @@ const solType=(dev,o)=>o.ms==='none'?'none':(o.ms==='wall'||dev.k==='Utility')?'
 
 function drawSection(dev,o,L,N){
  const s=$('sect'),W=s.clientWidth,H=s.clientHeight;if(!W)return;
- const st=solType(dev,o),Hm=(dev.H||2200)/1000,n=dev.k==='Utility'||dev.k==='PCS/Trafo'?1:Math.min(o.bs,o.n,6);
+ const st=solType(dev,o),Hm=(dev.H||2200)/1000,n=dev.k==='Utility'||dev.k==='PCS/Trafo'||(o.ms==='hood'&&o.hm==='einzel')?1:Math.min(o.bs,o.n,6);
  const bw=n*L.w+(n-1)*L.ug;
  const gy=H-78,left=Math.max(70,W*0.07),avail=W*(W<600?0.5:0.44);
  const sc=Math.min(avail/(bw+2.5),(gy-90)/(Hm+1.6));
@@ -535,7 +660,7 @@ function drawSection(dev,o,L,N){
   for(const tx of [0.2,0.5,0.8]){const xx=X(hx0+(hx1-hx0)*tx);g+=`<path d="M${xx},${Y(hh+0.45)} V${Y(hh+1.25)}" stroke="#D9534F" stroke-width="2.2" marker-end="url(#mr)"/>`;}
   g+=`<path d="M${X(hx0)-40},${Y(0.25)} H${X(hx0)+12}" stroke="#3B8FD1" stroke-width="2.2" marker-end="url(#mb)"/><path d="M${X(hx1)+40},${Y(0.25)} H${X(hx1)-12}" stroke="#3B8FD1" stroke-width="2.2" marker-end="url(#mb)"/>`;
   g+=`<path d="M${X(hx1)+8},${Y(Hm)} V${Y(hh)}" stroke="var(--ink)" stroke-width="1"/><text x="${X(hx1)+12}" y="${(Y(Hm)+Y(hh))/2+4}" font-size="12" fill="var(--ink)">+0.8 m</text>`;
-  lab=[[X(hx0),Y(hh+1.35),'Exhaust via HSA3 tubes in roof','#D9534F'],[X(hx0)-40,Y(0.25)-14,'Supply air at bottom','#3B8FD1'],[X(hx0)+10,Y(hh)+20,'Enclosure, HSA3 absorber inside','var(--acc)']];
+  lab=[[X(hx0),Y(hh+1.35),'Exhaust via HSA3 tubes in roof','#D9534F'],[Math.max(6,X(hx0)-40),Y(0.25)-14,'Supply air at bottom','#3B8FD1'],[X(hx0)+10,Y(hh)+20,'Enclosure, HSA3 absorber inside','var(--acc)']];
   if(dev.vent)lab.push([X(hx0),Y(hh+1.35)-18,'Keep pressure relief clear!','var(--red)']);
  }else if(st==='wall'){
   const wx=bw+1.0,wh=Hm+1.0;topY=wh;
@@ -594,17 +719,17 @@ function build3d(){
  const B=(x0,x1,y0,y1,z0,z1,col,layer,op,stroke)=>boxes.push({x0,x1,y0,y1,z0,z1,col,layer:layer||1,op:op??1,stroke});
  L.pos.forEach(p=>B(p.x-cx,p.x+L.w-cx,0,Hm,p.y-cz,p.y+L.dp-cz,'unit',1));
  const rl=(x0,z0,x1,z1,col,dash)=>lines.push({pts:[[x0,z0],[x1,z0],[x1,z1],[x0,z1],[x0,z0]],col,dash});
- rl(-L.cs-cx,-L.cb-cz,L.W+L.cs-cx,L.D+L.cf-cz,'var(--mut)','4 4');
- if(dr.bldg&&dr.bldg.v>0){const z=dr.bldg.v;rl(-L.cs-z-cx,-L.cb-z-cz,L.W+L.cs+z-cx,L.D+L.cf+z-cz,'var(--red)','8 5');labels.push({p:[L.W+L.cs+z-cx,0,-L.cb-z-cz],t:'Safety distance '+f1(z)+' m',col:'var(--red)'});}
- if(st==='hood'){const bl={};L.pos.forEach(p=>{const k=p.r+'-'+p.b;const b=bl[k]||(bl[k]={x0:1e9,x1:-1e9,y0:p.y});b.x0=Math.min(b.x0,p.x);b.x1=Math.max(b.x1,p.x+L.w);});
+ rl(-L.cs-cx,-L.mt-cz,L.W+L.cs-cx,L.D+L.mb-cz,'var(--mut)','4 4');
+ if(dr.bldg&&dr.bldg.v>0){const z=dr.bldg.v;rl(-L.cs-z-cx,-L.mt-z-cz,L.W+L.cs+z-cx,L.D+L.mb+z-cz,'var(--red)','8 5');labels.push({p:[L.W+L.cs+z-cx,0,-L.mt-z-cz],t:'Safety distance '+f1(z)+' m',col:'var(--red)'});}
+ if(st==='hood'){const bl={};L.pos.forEach((p,i)=>{const k=L.einzel?'u'+i:p.r+'-'+p.b;const b=bl[k]||(bl[k]={x0:1e9,x1:-1e9,y0:p.y});b.x0=Math.min(b.x0,p.x);b.x1=Math.max(b.x1,p.x+L.w);});
   Object.values(bl).forEach(b=>{const x0=b.x0-0.5-cx,x1=b.x1+0.5-cx,z0=b.y0-0.5-cz,z1=b.y0+L.dp+0.5-cz,h=Hm+0.8;B(x0,x1,0,h,z0,z1,'hood',2,0.42,'var(--acc)');
    const nx=Math.max(2,Math.min(14,Math.round((x1-x0)/0.5))),nz=Math.max(2,Math.min(6,Math.round((z1-z0)/0.6)));
    for(let i=0;i<nx;i++)for(let j=0;j<nz;j++){const tx=x0+0.25+(x1-x0-0.5)*i/(nx-1),tz=z0+0.25+(z1-z0-0.5)*j/(nz-1);B(tx-0.06,tx+0.06,h,h+0.3,tz-0.06,tz+0.06,'tube',3);}});
   labels.push({p:[L.W/2-cx,Hm+1.4,-cz],t:'Enclosure with HSA3 tubes',col:'var(--acc)'});}
- if(st==='wall'){const zf=L.D+L.cf+0.4-cz,h=Hm+1;B(-L.cs-0.5-cx,L.W+L.cs+0.5-cx,0,h,zf,zf+0.15,'wall',1);labels.push({p:[L.W/2-cx,h+0.4,zf],t:'Barrier h ≈ '+f1(h)+' m',col:'var(--acc)'});}
+ if(st==='wall'){const zf=L.D+L.mb+0.4-cz,h=Hm+1;B(-L.cs-0.5-cx,L.W+L.cs+0.5-cx,0,h,zf,zf+0.15,'wall',1);labels.push({p:[L.W/2-cx,h+0.4,zf],t:'Barrier h ≈ '+f1(h)+' m',col:'var(--acc)'});}
  if(o.pl==='aussen'&&o.aB>0){const x1=-(L.cs+o.aB)-cx;B(x1-10,x1,0,6.5,-cz-3,-cz+Math.max(8,L.D+3),'bldg',1);labels.push({p:[x1-5,7,-cz],t:'Building ('+f1(o.aB)+' m)',col:'var(--mut)'});}
  if(o.pl==='aussen'&&o.tr!=='none'&&o.aT>0){const x0=L.W+L.cs+o.aT-cx;B(x0,x0+2.4,0,2.3,-1.2,1.2,'trafo',1);labels.push({p:[x0+1.2,2.9,0],t:'Transformer',col:'var(--mut)'});}
- const zA=L.D+L.cf+2-cz;lines.push({pts:[[0,zA],[0,zA+Math.max(5,L.W*0.5)]],col:'var(--acc)',dash:'',arrow:true});
+ const zA=L.D+L.mb+2-cz;lines.push({pts:[[0,zA],[0,zA+Math.max(5,L.W*0.5)]],col:'var(--acc)',dash:'',arrow:true});
  labels.push({p:[0,0,zA+Math.max(5,L.W*0.5)+1.2],t:'Receptor '+f0(o.d)+' m',col:'var(--acc)'});
  SC={boxes,lines,labels};
  $('leg3d').textContent=`green: ${st==='hood'?'enclosure':st==='wall'?'barrier':'no measure'} · red: safety distance · grey: building/transformer`;

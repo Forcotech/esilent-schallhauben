@@ -306,3 +306,8 @@ h1,h2,h3{font-weight:800}
 .ab-time{margin-left:auto;font-variant-numeric:tabular-nums;white-space:nowrap}
 @media (max-width:480px){.ab-play{width:54px;height:54px}.ab-ctl{gap:14px}.ab-head{flex-wrap:wrap}.ab-time{flex-basis:100%;margin-left:0}}
 .kpi strong{white-space:nowrap;font-size:clamp(24px,2.1vw,29px)}
+
+/* Markenhinweis im Footer */
+.foot-brands{border-top:1px solid #2E3237;padding:20px 0;max-width:900px}
+.foot-brands p{color:var(--on-dark)}
+.foot-brands a{color:#fff}

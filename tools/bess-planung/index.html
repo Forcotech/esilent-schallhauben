@@ -61,7 +61,7 @@ html.embed body>header.hero,html.embed body>footer.hero{display:none}html.embed 
 </div></header>
 
 <style>
-.main{display:grid;grid-template-columns:360px minmax(0,1fr);gap:20px;align-items:start}
+.main{display:grid;grid-template-columns:390px minmax(0,1fr);gap:20px;align-items:start}
 .panel{background:var(--pan);border:1px solid var(--line);border-radius:10px;padding:18px}
 .form h3{font-size:15px;font-weight:700;margin:20px 0 10px;padding-top:14px;border-top:1px solid var(--line);color:var(--acc)}
 .form h3:first-child{margin-top:0;padding-top:0;border-top:0}
@@ -69,8 +69,14 @@ html.embed body>header.hero,html.embed body>footer.hero{display:none}html.embed 
 label{display:block;font-size:13px;color:var(--mut);font-weight:500}
 label input,label select{display:block;width:100%;margin-top:3px;height:44px;padding:6px 10px;background:var(--soft);border:1px solid var(--line);border-radius:6px}
 .full{grid-column:1/-1}
+/* Auswahllisten in allen Sprachen vollständig lesbar: Felder mit Auswahl über die ganze Breite, Text kleiner */
+#f .row>label:has(select){grid-column:1/-1}
+#f select{font-size:14.5px;padding-right:26px;text-overflow:ellipsis}
+@media(max-width:480px){#f select{font-size:13.5px;padding-left:8px}}
+.addr .btn{flex:none;white-space:nowrap;padding-left:12px;padding-right:12px}
+.btn,button{white-space:normal}
 .chk{display:flex;gap:10px;align-items:center;font-size:14px;color:var(--ink);min-height:38px}
-.chk input{width:20px;height:20px;accent-color:var(--acc);flex:none}
+.chk input{width:20px;height:20px;accent-color:var(--acc);flex:none}.chk>span{min-width:0;overflow-wrap:anywhere}
 .hint{font-size:13px;color:var(--mut);margin:8px 0 0}
 .rq textarea{width:100%;font:inherit;margin-top:3px;padding:10px;border:1px solid var(--line);border-radius:8px}
 
@@ -88,7 +94,7 @@ label input,label select{display:block;width:100%;margin-top:3px;height:44px;pad
 .ctl3d{position:absolute;right:10px;top:10px;display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
 .ctl3d button{height:36px;padding:0 10px;border:1px solid var(--line);background:var(--pan);border-radius:6px;font-size:14px;font-weight:600;cursor:pointer}
 #p3 svg{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}#p3 svg text{font-family:Inter,sans-serif;paint-order:stroke;stroke:var(--pan);stroke-width:4px}
-.addr{display:flex;gap:6px;margin-top:3px}.addr input{margin-top:0!important}.addr .btn{height:44px}
+.addr{display:flex;gap:6px;margin-top:3px;min-width:0}.addr input{margin-top:0!important;flex:1 1 auto;min-width:0;width:auto}.addr .btn{height:44px}
 #p5{background:#e8ecef}#tiles{position:absolute;inset:0;overflow:hidden}#tiles img{position:absolute;width:256px;height:256px;max-width:none;user-select:none;pointer-events:none}
 #mapsvg{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}#mapsvg text{font-family:Inter,sans-serif;paint-order:stroke;stroke:#fff;stroke-width:4px}
 #nmap{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:.55}
@@ -274,7 +280,7 @@ summary{font-weight:650;cursor:pointer}
       <label>Gewünschter Termin<input id="qWhen" placeholder="z. B. Ausschreibung März"></label>
       <label class="full">Nachricht<textarea id="qMsg" rows="3" placeholder="Rolle im Projekt (Planer, EPC, Betreiber …), Besonderheiten, Fragen"></textarea></label>
     </div>
-    <label class="chk" style="margin-top:10px"><input id="qOk" type="checkbox"> Ich willige ein, dass meine Angaben und die Unterlagen über den Formulardienst FormSubmit an info@forcotech.com übermittelt werden (eine Verarbeitung außerhalb der EU ist möglich). Hinweise in der <a href="../../de/datenschutz.html" target="_blank" rel="noopener">Datenschutzerklärung</a>.</label>
+    <label class="chk" style="margin-top:10px"><input id="qOk" type="checkbox"><span> Ich willige ein, dass meine Angaben und die Unterlagen über den Formulardienst FormSubmit an info@forcotech.com übermittelt werden (eine Verarbeitung außerhalb der EU ist möglich). Hinweise in der <a href="../../de/datenschutz.html" target="_blank" rel="noopener">Datenschutzerklärung</a>.</span></label>
     <p class="bar"><button class="btn" type="submit" id="qSend">Anfrage mit Unterlagen senden</button> <button class="btn sm" type="button" id="qZip">Unterlagen als ZIP herunterladen</button></p>
     <p class="hint" id="qErr" hidden></p>
   </form>

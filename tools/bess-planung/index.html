@@ -61,7 +61,7 @@ html.embed body>header.hero,html.embed body>footer.hero{display:none}html.embed 
 </div></header>
 
 <style>
-.main{display:grid;grid-template-columns:360px minmax(0,1fr);gap:20px;align-items:start}
+.main{display:grid;grid-template-columns:390px minmax(0,1fr);gap:20px;align-items:start}
 .panel{background:var(--pan);border:1px solid var(--line);border-radius:10px;padding:18px}
 .form h3{font-size:15px;font-weight:700;margin:20px 0 10px;padding-top:14px;border-top:1px solid var(--line);color:var(--acc)}
 .form h3:first-child{margin-top:0;padding-top:0;border-top:0}
@@ -69,6 +69,12 @@ html.embed body>header.hero,html.embed body>footer.hero{display:none}html.embed 
 label{display:block;font-size:13px;color:var(--mut);font-weight:500}
 label input,label select{display:block;width:100%;margin-top:3px;height:44px;padding:6px 10px;background:var(--soft);border:1px solid var(--line);border-radius:6px}
 .full{grid-column:1/-1}
+/* Auswahllisten in allen Sprachen vollständig lesbar: Felder mit Auswahl über die ganze Breite, Text kleiner */
+#f .row>label:has(select){grid-column:1/-1}
+#f select{font-size:14.5px;padding-right:26px;text-overflow:ellipsis}
+@media(max-width:480px){#f select{font-size:13.5px;padding-left:8px}}
+.addr .btn{flex:none;white-space:nowrap;padding-left:12px;padding-right:12px}
+.btn,button{white-space:normal}
 .chk{display:flex;gap:10px;align-items:center;font-size:14px;color:var(--ink);min-height:38px}
 .chk input{width:20px;height:20px;accent-color:var(--acc);flex:none}
 .hint{font-size:13px;color:var(--mut);margin:8px 0 0}

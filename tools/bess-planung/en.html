@@ -100,6 +100,7 @@ label input,label select{display:block;width:100%;margin-top:3px;height:44px;pad
 .rend figcaption b{display:block;font-size:16px}
 .rend .side{display:grid;grid-template-rows:1fr 1fr}
 .rend .on{outline:4px solid var(--acc);outline-offset:-4px}
+.cfg{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;background:var(--tint);border:1px solid var(--acc);border-radius:10px;padding:12px 16px}.cfg p{margin:0;flex:1 1 280px;font-size:15px}.cfg a.btn{display:inline-flex;align-items:center;text-decoration:none}
 .verdict{font-size:clamp(17px,1.9vw,21px);font-weight:650;padding:14px 18px;border-left:6px solid var(--ink);background:var(--pan);border-radius:10px}
 .verdict.bad{border-color:var(--red)}.verdict.good{border-color:var(--ok)}.verdict.mid{border-color:var(--warn)}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden}
@@ -194,6 +195,7 @@ label input,label select{display:block;width:100%;margin-top:3px;height:44px;pad
     <div id="sheetBox" hidden></div>
     <div id="geoRes" class="panel" hidden></div>
     <div class="kpis" id="kpis"></div>
+    <div class="cfg" id="cfgBox"></div>
   </div>
 </div></main>
 
@@ -471,8 +473,14 @@ function run(){
  v.textContent=`${o.n} × ${dev.h||''} ${dev.m||'unit'}: ${bad?bad+' item(s) not met':'no hard conflicts'}${mid?', '+mid+' to check':''}. Night-time noise solvable ${rec}.`;
  draw(dev,o,L,dr,N);drawViews(dev,o,L,dr,N);
  exportAll(dev,o,L,dr,N,rows,tot,cls,BUD);
+ cfgLink(dev,o,N);
  try{localStorage.setItem('bessplan_en',JSON.stringify(formState()));}catch(e){}
 }
+const CFG='https://esilent-schallhauben.com/konfigurator/en/bess/';
+function cfgLink(dev,o,N){const box=$('cfgBox');
+ if(dev.k==='Utility'||dev.k==='PCS/Trafo'){box.innerHTML=`<p>For containers and large storage we recommend a custom noise barrier – design it in the ForCoTech configurator or send an enquiry.</p><a class="btn sm" href="https://www.forcotech.com/konfigurator/en/schallwand/" target="_blank" rel="noopener">Design a barrier</a>`;return;}
+ const q=new URLSearchParams({w:Math.round(dev.L||0),t:Math.round(dev.B||0),h:Math.round(dev.H||0),var:N.hsEff==='prem'?'pro':'plus',dev:((dev.h||'')+' '+(dev.m||'')).trim().slice(0,80)});if(o.vol)q.set('v',Math.round(o.vol));
+ box.innerHTML=`<p><b>Design the enclosure in the BESS configurator:</b> dimensions, airflow and enclosure level are taken over – with enclosure class, 3D view, fixed price, tender text and enquiry.</p><a class="btn sm" href="${CFG}?${q}" target="_top">To the BESS configurator</a>`;}
 function firstId(l,t){const r=D.rules.find(x=>x.land.startsWith(l)&&(x.r+x.c).includes(t));return r&&r.id;}
 
 let last=null;

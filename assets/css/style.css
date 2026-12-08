@@ -319,3 +319,14 @@ h1,h2,h3{font-weight:800}
 .vid-row .vid{flex:0 1 360px;margin:0}
 .vid-row .vid-txt{flex:1 1 320px;min-width:0}
 .vid-row .vid-txt>*+*{margin-top:10px}
+/* BESS-Hauben nach Hersteller */
+.brand-grid{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+.brand-card{padding:20px;gap:14px}
+.brand-card .render img{display:block;width:100%;height:auto;border-radius:8px}
+.brand-card .kv div{padding:10px 0}
+.brand-card .kv dd{font-weight:600;font-size:15px;text-align:right}
+.brand-card .btn{margin-top:auto;align-self:flex-start}
+.brand-open summary{cursor:pointer;color:var(--red);font-weight:600;font-size:15px;min-height:44px;display:flex;align-items:center}
+.brand-open[open] summary{margin-bottom:8px}
+.brand-card .kv dd,.brand-card .kv dt{white-space:nowrap}
+@media (max-width:600px){.brand-card .kv div{flex-direction:column;gap:2px}.brand-card .kv dd{text-align:left}}

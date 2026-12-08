@@ -330,3 +330,13 @@ h1,h2,h3{font-weight:800}
 .brand-open[open] summary{margin-bottom:8px}
 .brand-card .kv dd,.brand-card .kv dt{white-space:nowrap}
 @media (max-width:600px){.brand-card .kv div{flex-direction:column;gap:2px}.brand-card .kv dd{text-align:left}}
+/* 3D-Viewer */
+.v3d{position:absolute;inset:0;border-radius:8px;overflow:hidden;background:linear-gradient(180deg,#a7c5e6 0%,#e3ebf3 100%)}
+.v3d-canvas{display:block;width:100%;height:100%;cursor:grab;touch-action:pan-y}
+.v3d-canvas:active{cursor:grabbing}
+.v3d-hint{position:absolute;right:10px;top:10px;background:rgba(21,23,26,.72);color:#fff;font-size:12px;font-weight:600;padding:4px 9px;border-radius:4px;pointer-events:none;transition:opacity .4s}
+.v3d-hint.v3d-hide{opacity:0}
+.brand-card .btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:auto}
+.brand-card .btns .btn{margin-top:0}
+.v3d-on figcaption{z-index:2}
+.js-3d[hidden]{display:none!important}

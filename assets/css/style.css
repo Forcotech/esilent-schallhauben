@@ -340,3 +340,18 @@ h1,h2,h3{font-weight:800}
 .brand-card .btns .btn{margin-top:0}
 .v3d-on figcaption{z-index:2}
 .js-3d[hidden]{display:none!important}
+/* Leitfaden-Download Startseite */
+.guide-band{background:var(--red);color:#fff}
+.guide-band .wrap{padding-top:48px;padding-bottom:48px;display:flex;flex-wrap:wrap;align-items:center;gap:36px}
+.guide-band .cover{flex:0 0 auto;width:170px;border-radius:6px;box-shadow:0 14px 34px rgba(0,0,0,.35);transform:rotate(-2deg);display:block}
+.guide-band .cover img{width:100%;height:auto;display:block;border-radius:6px}
+.guide-band .txt{flex:1 1 420px;min-width:0}
+.guide-band .eyebrow{color:#D6F5E7}
+.guide-band h2{color:#fff;font-size:clamp(26px,2.8vw,34px);margin:8px 0 10px}
+.guide-band p{color:#E3F5EC;margin:0 0 6px}
+.guide-band .btn-dl{display:inline-flex;align-items:center;gap:10px;background:#fff;color:var(--ink);font-weight:700;font-size:18px;padding:16px 26px;border-radius:var(--radius);text-decoration:none;box-shadow:0 6px 18px rgba(0,0,0,.18)}
+.guide-band .btn-dl:hover{background:#F4F5F6}
+.guide-band .btn-dl svg{width:22px;height:22px;flex:0 0 auto}
+.guide-band .alt{display:block;margin-top:12px;font-size:14px;color:#D6F5E7}
+.guide-band .alt a{color:#fff}
+@media (max-width:640px){.guide-band .cover{width:130px}.guide-band .btn-dl{width:100%;justify-content:center}}
